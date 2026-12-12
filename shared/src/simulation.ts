@@ -12,20 +12,22 @@ import {
   dist,
   hasLineOfSight,
   isPositionWalkable,
-  type BossPlan,
-  type CoffeePuddle,
-  type MovableProp,
-  type PlayerState,
-  type PlayerTurnInput,
-  type ReplayBossFrame,
-  type ReplayEvent,
-  type ReplayFrame,
-  type TeamId,
-  type TurnResolution,
-  type Vec2,
-  type WeaponId,
-  type WindState,
-} from '@office-mayhem/shared';
+} from './arena.js';
+import type {
+  BossPlan,
+  CoffeePuddle,
+  MovableProp,
+  PlayerState,
+  PlayerTurnInput,
+  ReplayBossFrame,
+  ReplayEvent,
+  ReplayFrame,
+  TeamId,
+  TurnResolution,
+  Vec2,
+  WeaponId,
+  WindState,
+} from './types.js';
 
 interface SimPlayer {
   state: PlayerState;
@@ -89,7 +91,6 @@ export function sanitizeMoveTarget(player: PlayerState, desired: Vec2): Vec2 {
   tx = clamp(tx, 12 + PLAYER_RADIUS, ARENA_W - 12 - PLAYER_RADIUS);
   ty = clamp(ty, 12 + PLAYER_RADIUS, ARENA_H - 12 - PLAYER_RADIUS);
 
-  // Step along segment from player to target to stop cleanly before obstacles
   const steps = 16;
   let lastValidX = player.x;
   let lastValidY = player.y;
@@ -201,7 +202,6 @@ export function simulateTurn(params: {
   };
 
   for (let tick = 0; tick < TOTAL_TICKS; tick++) {
-    // 1. Player movement phase (ticks 0..MOVE_TICKS)
     if (tick < MOVE_TICKS) {
       const progress = (tick + 1) / MOVE_TICKS;
       for (const sp of simPlayers) {
@@ -230,7 +230,6 @@ export function simulateTurn(params: {
           sp.y = ny;
         }
 
-        // Check coffee puddles
         if (!sp.slipped && tick > 2) {
           for (const pud of puddles) {
             if (dist(sp, pud) < pud.radius + PLAYER_RADIUS * 0.5) {
@@ -257,7 +256,6 @@ export function simulateTurn(params: {
       }
     }
 
-    // 2. Spawn projectiles at tick == MOVE_TICKS
     if (tick === MOVE_TICKS) {
       for (const sp of simPlayers) {
         if (sp.ko || !sp.didThrow || !sp.input) continue;
@@ -297,12 +295,10 @@ export function simulateTurn(params: {
       }
     }
 
-    // 3. Step projectiles
     for (const proj of projectiles) {
       if (!proj.active) continue;
       const spec = WEAPONS[proj.weapon];
 
-      // Apply AC wind acceleration
       proj.vx += wind.vx * spec.windFactor * DT * 2.2;
       proj.vy += wind.vy * spec.windFactor * DT * 2.2;
 
@@ -315,15 +311,14 @@ export function simulateTurn(params: {
       if (proj.distanceTraveled >= proj.maxRange) {
         proj.active = false;
         if (spec.createsPuddle) {
-          const pud: CoffeePuddle = {
+          newPuddles.push({
             id: `pud_${turn}_${proj.id}`,
             x: proj.x,
             y: proj.y,
             radius: 26,
             turnsLeft: 2,
             ownerId: proj.ownerId,
-          };
-          newPuddles.push(pud);
+          });
           events.push({
             tick,
             kind: 'puddle',
@@ -336,11 +331,9 @@ export function simulateTurn(params: {
         continue;
       }
 
-      // Check arena boundary bounce / stop
       let hitWallX = nextX < 12 + proj.radius || nextX > ARENA_W - 12 - proj.radius;
       let hitWallY = nextY < 12 + proj.radius || nextY > ARENA_H - 12 - proj.radius;
 
-      // Check static obstacles
       let hitObsX = false;
       let hitObsY = false;
       for (const obs of STATIC_OBSTACLES) {
@@ -401,7 +394,6 @@ export function simulateTurn(params: {
       proj.x = nextX;
       proj.y = nextY;
 
-      // Check movable props (chairs, plants, paper stacks)
       for (const prop of props) {
         if (dist(proj, prop) < proj.radius + prop.radius) {
           const speed = Math.hypot(proj.vx, proj.vy) || 1;
@@ -432,7 +424,6 @@ export function simulateTurn(params: {
             pointsDelta: 3,
             team: proj.team,
           });
-          // Heavy stapler keeps going through light props; others stop or bounce
           if (proj.weapon !== 'stapler') {
             proj.active = false;
           }
@@ -441,7 +432,6 @@ export function simulateTurn(params: {
       }
       if (!proj.active) continue;
 
-      // Check player collisions (opponents only)
       for (const target of simPlayers) {
         if (target.state.id === proj.ownerId) continue;
         if (target.ko || target.inToilet) continue;
@@ -450,7 +440,6 @@ export function simulateTurn(params: {
         if (dist(proj, target) < proj.radius + PLAYER_RADIUS) {
           const owner = simPlayerMap.get(proj.ownerId);
 
-          // Check Coffee Machine Truce!
           if (owner && owner.state.trucePartnerId === target.state.id && owner.state.truceTurnsLeft > 0) {
             proj.active = false;
             events.push({
@@ -541,7 +530,6 @@ export function simulateTurn(params: {
       }
     }
 
-    // 4. Boss patrol (ticks 8..58)
     let bossFrame: ReplayBossFrame | null = null;
     if (bossPlan.active && tick >= 8 && tick <= 58) {
       const t = (tick - 8) / 50;
@@ -561,7 +549,6 @@ export function simulateTurn(params: {
         if (diff > bossPlan.visionHalfAngle) continue;
         if (!hasLineOfSight({ x: bx, y: by }, { x: sp.x, y: sp.y })) continue;
 
-        // Player is in Boss's clear line of sight!
         if (sp.didThrow && !sp.caughtByBoss && tick >= MOVE_TICKS) {
           sp.caughtByBoss = true;
           alerted = true;
@@ -602,7 +589,6 @@ export function simulateTurn(params: {
       };
     }
 
-    // Record frame
     frames.push({
       tick,
       players: simPlayers.map((sp) => ({
@@ -639,7 +625,6 @@ export function simulateTurn(params: {
     });
   }
 
-  // Commit final player positions & states back to PlayerState
   for (const sp of simPlayers) {
     sp.state.x = Math.round(sp.x * 10) / 10;
     sp.state.y = Math.round(sp.y * 10) / 10;
@@ -649,7 +634,6 @@ export function simulateTurn(params: {
     sp.state.pretendingWork = sp.pretendingWork;
   }
 
-  // Update puddles (decrement old, append new)
   const updatedPuddles: CoffeePuddle[] = [];
   for (const p of puddles) {
     if (p.turnsLeft > 1) {

@@ -20,6 +20,8 @@ import {
   createInitialProps,
   dist,
   isPositionWalkable,
+  sanitizeMoveTarget,
+  simulateTurn,
   type BossPlan,
   type CoffeePactProposal,
   type CoffeePuddle,
@@ -34,7 +36,6 @@ import {
   type WeaponId,
   type WindState,
 } from '@office-mayhem/shared';
-import { sanitizeMoveTarget, simulateTurn } from './simulation.js';
 
 interface RoomInternal {
   code: string;

@@ -9,32 +9,44 @@ import type {
   TeamId,
   ToiletMessage,
 } from '@office-mayhem/shared';
+import { LocalRoomEngine } from './localRoom';
 
 const TOKEN_KEY = 'office_mayhem_player_token';
 const NAME_KEY = 'office_mayhem_nickname';
 const ROOM_KEY = 'office_mayhem_room_code';
 
-function resolveServerUrl(): string {
+function resolveServerUrl(): string | null {
   const envUrl = (import.meta as unknown as { env?: Record<string, string> }).env?.VITE_SERVER_URL;
   if (envUrl && envUrl.trim().length > 0) {
     return envUrl.trim();
   }
-  // When running on web (same-origin or Vite dev proxy), connect to current origin
+  // On static GitHub Pages without an external server URL, run built-in LocalRoomEngine
+  if (window.location.hostname.endsWith('github.io')) {
+    return null;
+  }
   return window.location.origin;
 }
 
 export class GameNetwork {
-  public socket: Socket;
+  public socket: Socket | null = null;
+  public localEngine: LocalRoomEngine | null = null;
+  public isStaticMode = false;
   public playerId: string | null = null;
   public roomCode: string | null = null;
 
   constructor() {
-    this.socket = io(resolveServerUrl(), {
-      transports: ['websocket', 'polling'],
-      reconnection: true,
-      reconnectionDelay: 800,
-      reconnectionAttempts: 20,
-    });
+    const url = resolveServerUrl();
+    if (!url) {
+      this.isStaticMode = true;
+      this.localEngine = new LocalRoomEngine();
+    } else {
+      this.socket = io(url, {
+        transports: ['websocket', 'polling'],
+        reconnection: true,
+        reconnectionDelay: 800,
+        reconnectionAttempts: 20,
+      });
+    }
   }
 
   public getSavedToken(): string | undefined {
@@ -61,25 +73,35 @@ export class GameNetwork {
   }
 
   public onState(cb: (state: RoomStateSnapshot) => void) {
-    this.socket.on('room:state', cb);
+    if (this.localEngine) this.localEngine.onState(cb);
+    else this.socket?.on('room:state', cb);
   }
 
   public onToiletMessage(cb: (msg: ToiletMessage) => void) {
-    this.socket.on('toilet:message', cb);
+    if (this.localEngine) this.localEngine.onToiletMessage(cb);
+    else this.socket?.on('toilet:message', cb);
   }
 
   public onReconnect(cb: () => void) {
-    this.socket.on('connect', cb);
+    this.socket?.on('connect', cb);
   }
 
   public createRoom(name: string, maxTurns: number): Promise<RoomJoinedResponse> {
+    if (this.localEngine) {
+      const res = this.localEngine.createRoom(name, maxTurns);
+      if (res.ok && res.playerId && res.code) {
+        this.playerId = res.playerId;
+        this.roomCode = res.code;
+      }
+      return Promise.resolve(res);
+    }
     return new Promise((resolve) => {
       const payload: CreateRoomPayload = {
         name,
         maxTurns,
         playerToken: this.getSavedToken(),
       };
-      this.socket.emit('room:create', payload, (res: RoomJoinedResponse) => {
+      this.socket!.emit('room:create', payload, (res: RoomJoinedResponse) => {
         if (res.ok && res.playerId && res.code && res.playerToken) {
           this.playerId = res.playerId;
           this.roomCode = res.code;
@@ -91,13 +113,19 @@ export class GameNetwork {
   }
 
   public joinRoom(code: string, name: string): Promise<RoomJoinedResponse> {
+    if (this.localEngine) {
+      return Promise.resolve({
+        ok: false,
+        error: 'Su GitHub Pages sei in modalità Solo/Bot: clicca CREA STANZA per giocare subito! (Per il multiplayer online collega Render).',
+      });
+    }
     return new Promise((resolve) => {
       const payload: JoinRoomPayload = {
         code,
         name,
         playerToken: this.getSavedToken(),
       };
-      this.socket.emit('room:join', payload, (res: RoomJoinedResponse) => {
+      this.socket!.emit('room:join', payload, (res: RoomJoinedResponse) => {
         if (res.ok && res.playerId && res.code && res.playerToken) {
           this.playerId = res.playerId;
           this.roomCode = res.code;
@@ -109,48 +137,56 @@ export class GameNetwork {
   }
 
   public switchTeam(team: TeamId) {
-    this.socket.emit('room:switch_team', team);
+    if (this.localEngine) this.localEngine.switchTeam(team);
+    else this.socket?.emit('room:switch_team', team);
   }
 
   public addBot() {
-    this.socket.emit('room:add_bot');
+    if (this.localEngine) this.localEngine.addBot();
+    else this.socket?.emit('room:add_bot');
   }
 
   public removeBot() {
-    this.socket.emit('room:remove_bot');
+    if (this.localEngine) this.localEngine.removeBot();
+    else this.socket?.emit('room:remove_bot');
   }
 
   public startGame(): Promise<ActionSubmitResponse> {
+    if (this.localEngine) return Promise.resolve(this.localEngine.startGame());
     return new Promise((resolve) => {
-      this.socket.emit('room:start', (res: ActionSubmitResponse) => resolve(res));
+      this.socket!.emit('room:start', (res: ActionSubmitResponse) => resolve(res));
     });
   }
 
   public submitAction(input: PlayerTurnInput): Promise<ActionSubmitResponse> {
+    if (this.localEngine) return Promise.resolve(this.localEngine.submitAction(input));
     return new Promise((resolve) => {
-      this.socket.emit('turn:submit', input, (res: ActionSubmitResponse) => resolve(res));
+      this.socket!.emit('turn:submit', input, (res: ActionSubmitResponse) => resolve(res));
     });
   }
 
   public sendToiletMessage(toPlayerId: string, text: string): Promise<ActionSubmitResponse> {
+    if (this.localEngine) return Promise.resolve(this.localEngine.sendToiletMessage(toPlayerId, text));
     return new Promise((resolve) => {
-      this.socket.emit('toilet:send', { toPlayerId, text }, (res: ActionSubmitResponse) => resolve(res));
+      this.socket!.emit('toilet:send', { toPlayerId, text }, (res: ActionSubmitResponse) => resolve(res));
     });
   }
 
   public toggleToiletMute() {
-    this.socket.emit('toilet:mute');
+    this.socket?.emit('toilet:mute');
   }
 
   public proposeCoffeePact(targetPlayerId: string): Promise<ActionSubmitResponse> {
+    if (this.localEngine) return Promise.resolve(this.localEngine.proposeCoffeePact(targetPlayerId));
     return new Promise((resolve) => {
-      this.socket.emit('coffee:propose', targetPlayerId, (res: ActionSubmitResponse) => resolve(res));
+      this.socket!.emit('coffee:propose', targetPlayerId, (res: ActionSubmitResponse) => resolve(res));
     });
   }
 
   public acceptCoffeePact(proposalId: string): Promise<ActionSubmitResponse> {
+    if (this.localEngine) return Promise.resolve({ ok: true });
     return new Promise((resolve) => {
-      this.socket.emit('coffee:accept', proposalId, (res: ActionSubmitResponse) => resolve(res));
+      this.socket!.emit('coffee:accept', proposalId, (res: ActionSubmitResponse) => resolve(res));
     });
   }
 }
