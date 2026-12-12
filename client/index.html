@@ -1,0 +1,279 @@
+<!DOCTYPE html>
+<html lang="it">
+  <head>
+    <meta charset="UTF-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover"
+    />
+    <meta name="theme-color" content="#1e1b2e" />
+    <title>Office Battle — Battaglia in Ufficio!</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=VT323&display=swap"
+      rel="stylesheet"
+    />
+  </head>
+  <body>
+    <div id="app">
+      <!-- HOME SCREEN -->
+      <section id="screen-home" class="screen active">
+        <div class="home-card pixel-box">
+          <div class="logo-badge">★ 2–8 GIOCATORI ★</div>
+          <h1 class="game-title">OFFICE<br /><span>BATTLE</span></h1>
+          <p class="subtitle">Battaglia comica a colpi di palle di carta, elastici e caffè!</p>
+
+          <div class="field">
+            <label for="input-nickname">IL TUO NICKNAME</label>
+            <input
+              id="input-nickname"
+              type="text"
+              maxlength="16"
+              placeholder="Es. Marco, Sara..."
+              autocomplete="nickname"
+            />
+          </div>
+
+          <div class="home-actions">
+            <div class="turns-row">
+              <label for="select-turns">DURATA PARTITA</label>
+              <select id="select-turns">
+                <option value="6">6 turni (~2 min)</option>
+                <option value="8" selected>8 turni (~3–4 min)</option>
+                <option value="10">10 turni (~5 min)</option>
+              </select>
+            </div>
+            <button id="btn-create" class="btn btn-primary btn-lg">CREA STANZA</button>
+
+            <div class="divider-or"><span>OPPURE ENTRA</span></div>
+
+            <div class="join-row">
+              <input
+                id="input-code"
+                type="text"
+                maxlength="6"
+                placeholder="CODICE"
+                style="text-transform: uppercase"
+              />
+              <button id="btn-join" class="btn btn-accent">ENTRA</button>
+            </div>
+          </div>
+
+          <p id="home-error" class="error-msg hidden"></p>
+
+          <div class="mini-rules">
+            <div>🎯 Tocca per muoverti, trascina per mirare</div>
+            <div>👔 Attento al Capo: fingi di lavorare!</div>
+            <div>🚽 Telefono segreto in Toilette &amp; ☕ Patti al Caffè</div>
+          </div>
+        </div>
+      </section>
+
+      <!-- LOBBY SCREEN -->
+      <section id="screen-lobby" class="screen">
+        <div class="lobby-card pixel-box">
+          <div class="lobby-header">
+            <div>
+              <div class="small-label">CODICE STANZA</div>
+              <div id="lobby-code" class="room-code">-----</div>
+            </div>
+            <button id="btn-copy-link" class="btn btn-secondary btn-sm">COPIA LINK</button>
+          </div>
+
+          <p id="copy-feedback" class="copy-feedback hidden">Link copiato! Invialo ai colleghi!</p>
+
+          <div class="teams-grid">
+            <div class="team-col team-blue">
+              <div class="team-title">SQUADRA BLU</div>
+              <ul id="list-team-blue" class="player-list"></ul>
+              <button id="btn-join-blue" class="btn btn-xs btn-blue">Entra Blu</button>
+            </div>
+            <div class="team-col team-orange">
+              <div class="team-title">SQUADRA ARANCIO</div>
+              <ul id="list-team-orange" class="player-list"></ul>
+              <button id="btn-join-orange" class="btn btn-xs btn-orange">Entra Arancio</button>
+            </div>
+          </div>
+
+          <div id="lobby-host-controls" class="host-controls hidden">
+            <div class="bot-row">
+              <button id="btn-add-bot" class="btn btn-secondary btn-sm">+ Aggiungi Bot</button>
+              <button id="btn-remove-bot" class="btn btn-secondary btn-sm">- Rimuovi Bot</button>
+            </div>
+            <button id="btn-start-game" class="btn btn-primary btn-lg">INIZIA BATTAGLIA!</button>
+          </div>
+          <p id="lobby-wait-msg" class="wait-msg hidden">In attesa che il capo-stanza avvii la partita...</p>
+          <p id="lobby-error" class="error-msg hidden"></p>
+        </div>
+      </section>
+
+      <!-- GAME SCREEN -->
+      <section id="screen-game" class="screen">
+        <!-- Top HUD -->
+        <header class="game-hud">
+          <div class="hud-scores">
+            <div class="score-pill blue">
+              <span class="team-dot"></span>
+              <span>BLU</span>
+              <strong id="hud-score-blue">0</strong>
+            </div>
+            <div class="turn-pill">
+              <div id="hud-turn">T 1/8</div>
+              <div id="hud-timer" class="timer-num">12s</div>
+            </div>
+            <div class="score-pill orange">
+              <strong id="hud-score-orange">0</strong>
+              <span>ARA</span>
+              <span class="team-dot"></span>
+            </div>
+          </div>
+          <div class="hud-meta">
+            <div id="hud-wind" class="meta-chip wind-chip">💨 AC Est →</div>
+            <div class="meta-right">
+              <button id="btn-open-phone" class="icon-btn" title="Telefono Toilette">📱<span id="phone-badge" class="badge hidden">!</span></button>
+              <button id="btn-mute-chat" class="icon-btn" title="Silenzia chat WC">💬</button>
+              <button id="btn-mute-sfx" class="icon-btn" title="Audio">🔊</button>
+              <span id="hud-room-code" class="meta-chip code-chip">-----</span>
+            </div>
+          </div>
+          <div class="timer-bar-wrap">
+            <div id="timer-bar-fill" class="timer-bar-fill"></div>
+          </div>
+        </header>
+
+        <!-- Dynamic Alert Banner -->
+        <div id="game-banner" class="game-banner hidden"></div>
+
+        <!-- Coffee Pact Contextual Bar -->
+        <div id="coffee-bar" class="coffee-bar hidden"></div>
+
+        <!-- Arena Canvas -->
+        <main class="arena-wrap">
+          <canvas id="game-canvas" width="360" height="540"></canvas>
+          <div id="gesture-hint" class="gesture-hint">Tocca: muovi • Trascina: mira</div>
+        </main>
+
+        <!-- Bottom Action Bar -->
+        <footer class="controls-bar">
+          <div class="weapons-row" id="weapons-row">
+            <button class="weapon-btn active" data-weapon="paper">
+              <span class="w-icon">🧻</span>
+              <span class="w-name">Carta</span>
+              <span class="w-ammo" id="ammo-paper">∞</span>
+            </button>
+            <button class="weapon-btn" data-weapon="rubber_band">
+              <span class="w-icon">➰</span>
+              <span class="w-name">Elastico</span>
+              <span class="w-ammo" id="ammo-rubber_band">∞</span>
+            </button>
+            <button class="weapon-btn" data-weapon="stapler">
+              <span class="w-icon">📎</span>
+              <span class="w-name">Cucitrice</span>
+              <span class="w-ammo" id="ammo-stapler">2</span>
+            </button>
+            <button class="weapon-btn" data-weapon="coffee">
+              <span class="w-icon">☕</span>
+              <span class="w-name">Caffè</span>
+              <span class="w-ammo" id="ammo-coffee">2</span>
+            </button>
+          </div>
+
+          <div class="actions-row">
+            <button id="btn-pretend" class="btn btn-warn btn-act">
+              💻 Fingi di<br />lavorare
+            </button>
+            <button id="btn-launch" class="btn btn-launch">
+              LANCIA!
+            </button>
+            <button id="btn-toilet" class="btn btn-info btn-act">
+              🚽 Vai in<br />Toilette
+            </button>
+          </div>
+        </footer>
+      </section>
+
+      <!-- END MATCH SCREEN -->
+      <section id="screen-end" class="screen">
+        <div class="end-card pixel-box">
+          <div class="trophy">🏆</div>
+          <h2 id="end-winner-title" class="end-title">VITTORIA!</h2>
+          <div class="end-scores">
+            <div class="end-score blue">BLU: <strong id="end-score-blue">0</strong></div>
+            <div class="end-score orange">ARANCIO: <strong id="end-score-orange">0</strong></div>
+          </div>
+
+          <div id="end-awards" class="awards-list"></div>
+
+          <div class="stats-table-wrap">
+            <table class="stats-table">
+              <thead>
+                <tr>
+                  <th>Collega</th>
+                  <th>Colpi</th>
+                  <th>Rimb.</th>
+                  <th>Capo</th>
+                  <th>Pt</th>
+                </tr>
+              </thead>
+              <tbody id="end-stats-body"></tbody>
+            </table>
+          </div>
+
+          <button id="btn-rematch" class="btn btn-primary btn-lg hidden">RIVINCITA!</button>
+          <p id="end-wait-host" class="wait-msg hidden">In attesa che l'host avvii la rivincita...</p>
+          <button id="btn-back-home" class="btn btn-secondary btn-sm">Torna alla Home</button>
+        </div>
+      </section>
+
+      <!-- IN-GAME TOILET SMARTPHONE MODAL -->
+      <div id="modal-phone" class="modal hidden">
+        <div class="phone-shell">
+          <div class="phone-notch">
+            <span>OFFICE-OS 📱</span>
+            <button id="btn-close-phone" class="phone-close">✕</button>
+          </div>
+          <div class="phone-body">
+            <div id="phone-status" class="phone-status">
+              Chat segreta della Toilette
+            </div>
+            <div id="phone-messages" class="phone-messages"></div>
+
+            <div id="phone-compose" class="phone-compose">
+              <div class="phone-row">
+                <label for="phone-recipient">A:</label>
+                <select id="phone-recipient"></select>
+              </div>
+              <div class="quick-chips">
+                <button class="chip-btn" data-text="Facciamo tregua al caffè? ☕">Tregua caffè? ☕</button>
+                <button class="chip-btn" data-text="Occhio al Capo questo turno! 👔">Occhio al Capo! 👔</button>
+                <button class="chip-btn" data-text="Colpiamo il loro migliore! 🎯">Focus leader! 🎯</button>
+              </div>
+              <div class="phone-input-row">
+                <input
+                  id="phone-input"
+                  type="text"
+                  maxlength="80"
+                  placeholder="Messaggio segreto (max 80)..."
+                />
+                <button id="btn-send-phone" class="btn btn-primary btn-xs">INVIA</button>
+              </div>
+              <div class="phone-footer-row">
+                <span id="phone-quota">Rimasti: 0/2</span>
+                <button id="btn-phone-mute-toggle" class="link-btn">Silenzia notifiche</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- TOAST NOTIFICATION -->
+      <div id="toast" class="toast hidden"></div>
+
+      <!-- NUMERIC VERSION CODE (BOTTOM-LEFT) -->
+      <div id="version-badge" class="version-badge">0002</div>
+    </div>
+
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>
