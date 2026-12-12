@@ -1,7 +1,7 @@
 import type { MovableProp, StaticObstacle, Vec2, WeaponId, WeaponSpec, ZoneRect } from './types.js';
 
 export const APP_NAME = 'Office Battle';
-export const APP_VERSION = '0004';
+export const APP_VERSION = '0005';
 
 export const ARENA_W = 360;
 export const ARENA_H = 540;
