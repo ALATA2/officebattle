@@ -74,8 +74,9 @@ export interface SimulationResult {
 
 const TICK_RATE = 20;
 const DT = 1 / TICK_RATE;
-const MOVE_TICKS = 18;
-const TOTAL_TICKS = 72;
+const THROW_TICK = 4;
+const MOVE_START_TICK = 44;
+const TOTAL_TICKS = 66;
 
 export function sanitizeMoveTarget(player: PlayerState, desired: Vec2): Vec2 {
   const maxMove = BASE_MOVE_RANGE * (player.truceBuffActive ? TRUCE_MOVE_BONUS : 1);
@@ -202,61 +203,8 @@ export function simulateTurn(params: {
   };
 
   for (let tick = 0; tick < TOTAL_TICKS; tick++) {
-    if (tick < MOVE_TICKS) {
-      const progress = (tick + 1) / MOVE_TICKS;
-      for (const sp of simPlayers) {
-        if (sp.ko) continue;
-        if (sp.inToilet) {
-          sp.x = sp.startX + (sp.targetX - sp.startX) * progress;
-          sp.y = sp.startY + (sp.targetY - sp.startY) * progress;
-          continue;
-        }
-        if (sp.slipped) {
-          const nx = sp.x + sp.slipVx * DT;
-          const ny = sp.y + sp.slipVy * DT;
-          if (isPositionWalkable(nx, ny, PLAYER_RADIUS)) {
-            sp.x = nx;
-            sp.y = ny;
-          }
-          sp.slipVx *= 0.88;
-          sp.slipVy *= 0.88;
-          continue;
-        }
-
-        const nx = sp.startX + (sp.targetX - sp.startX) * progress;
-        const ny = sp.startY + (sp.targetY - sp.startY) * progress;
-        if (isPositionWalkable(nx, ny, PLAYER_RADIUS)) {
-          sp.x = nx;
-          sp.y = ny;
-        }
-
-        if (!sp.slipped && tick > 2) {
-          for (const pud of puddles) {
-            if (dist(sp, pud) < pud.radius + PLAYER_RADIUS * 0.5) {
-              sp.slipped = true;
-              const mvx = (sp.targetX - sp.startX) * 1.4;
-              const mvy = (sp.targetY - sp.startY) * 1.4;
-              const mag = Math.hypot(mvx, mvy) || 1;
-              sp.slipVx = (mvx / mag) * 85;
-              sp.slipVy = (mvy / mag) * 85;
-              events.push({
-                tick,
-                kind: 'slip',
-                x: sp.x,
-                y: sp.y,
-                text: 'WOAH! SCIVOLATO!',
-                color: '#d97706',
-                actorId: sp.state.id,
-              });
-              summaryLines.push(`${sp.state.name} è scivolato sul caffè!`);
-              break;
-            }
-          }
-        }
-      }
-    }
-
-    if (tick === MOVE_TICKS) {
+    // 1. Spawn projectiles EARLY (tick === THROW_TICK) so aimed shots hit enemies BEFORE they reposition!
+    if (tick === THROW_TICK) {
       for (const sp of simPlayers) {
         if (sp.ko || !sp.didThrow || !sp.input) continue;
         let weaponId: WeaponId = sp.input.weapon;
@@ -292,6 +240,68 @@ export function simulateTurn(params: {
           maxRange: finalSpec.maxRange * (0.55 + 0.45 * power),
           active: true,
         });
+      }
+    }
+
+    // 2. Reposition players AFTER shots fly (ticks MOVE_START_TICK .. TOTAL_TICKS)
+    // Toilet hiding happens immediately at ticks 0..12 so hiding protects from incoming shots!
+    if (tick < 12) {
+      const tProg = (tick + 1) / 12;
+      for (const sp of simPlayers) {
+        if (!sp.ko && sp.inToilet) {
+          sp.x = sp.startX + (sp.targetX - sp.startX) * tProg;
+          sp.y = sp.startY + (sp.targetY - sp.startY) * tProg;
+        }
+      }
+    }
+
+    if (tick >= MOVE_START_TICK) {
+      const moveSpan = TOTAL_TICKS - MOVE_START_TICK;
+      const progress = (tick - MOVE_START_TICK + 1) / moveSpan;
+      for (const sp of simPlayers) {
+        if (sp.ko || sp.inToilet) continue;
+        if (sp.slipped) {
+          const nx = sp.x + sp.slipVx * DT;
+          const ny = sp.y + sp.slipVy * DT;
+          if (isPositionWalkable(nx, ny, PLAYER_RADIUS)) {
+            sp.x = nx;
+            sp.y = ny;
+          }
+          sp.slipVx *= 0.88;
+          sp.slipVy *= 0.88;
+          continue;
+        }
+
+        const nx = sp.startX + (sp.targetX - sp.startX) * progress;
+        const ny = sp.startY + (sp.targetY - sp.startY) * progress;
+        if (isPositionWalkable(nx, ny, PLAYER_RADIUS)) {
+          sp.x = nx;
+          sp.y = ny;
+        }
+
+        if (!sp.slipped && tick > MOVE_START_TICK + 2) {
+          for (const pud of puddles) {
+            if (dist(sp, pud) < pud.radius + PLAYER_RADIUS * 0.5) {
+              sp.slipped = true;
+              const mvx = (sp.targetX - sp.startX) * 1.4;
+              const mvy = (sp.targetY - sp.startY) * 1.4;
+              const mag = Math.hypot(mvx, mvy) || 1;
+              sp.slipVx = (mvx / mag) * 85;
+              sp.slipVy = (mvy / mag) * 85;
+              events.push({
+                tick,
+                kind: 'slip',
+                x: sp.x,
+                y: sp.y,
+                text: 'WOAH! SCIVOLATO!',
+                color: '#d97706',
+                actorId: sp.state.id,
+              });
+              summaryLines.push(`${sp.state.name} è scivolato sul caffè!`);
+              break;
+            }
+          }
+        }
       }
     }
 
@@ -437,7 +447,7 @@ export function simulateTurn(params: {
         if (target.ko || target.inToilet) continue;
         if (target.state.team === proj.team) continue;
 
-        if (dist(proj, target) < proj.radius + PLAYER_RADIUS) {
+        if (dist(proj, target) < proj.radius + PLAYER_RADIUS + 4) {
           const owner = simPlayerMap.get(proj.ownerId);
 
           if (owner && owner.state.trucePartnerId === target.state.id && owner.state.truceTurnsLeft > 0) {
@@ -549,7 +559,7 @@ export function simulateTurn(params: {
         if (diff > bossPlan.visionHalfAngle) continue;
         if (!hasLineOfSight({ x: bx, y: by }, { x: sp.x, y: sp.y })) continue;
 
-        if (sp.didThrow && !sp.caughtByBoss && tick >= MOVE_TICKS) {
+        if (sp.didThrow && !sp.caughtByBoss && tick >= THROW_TICK) {
           sp.caughtByBoss = true;
           alerted = true;
           sp.state.stats.caughtByBoss += 1;

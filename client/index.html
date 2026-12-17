@@ -16,14 +16,20 @@
     />
   </head>
   <body>
-    <div id="app">
-      <!-- HOME SCREEN -->
+    <div id="app" style="--office-bg: url('./assets/office-bg.jpg')">
+      <!-- HOME SCREEN (16-BIT ARCADE HERO) -->
       <section id="screen-home" class="screen active">
-        <div class="home-card pixel-box">
-          <div class="logo-badge">★ 2–8 GIOCATORI ★</div>
+        <div class="home-hero">
+          <div class="hero-sprites">
+            <img class="hero-spr left" src="./assets/sprites/blue_0.png" alt="Blu" />
+            <img class="hero-spr boss" src="./assets/sprites/boss.png" alt="Capo" />
+            <img class="hero-spr right" src="./assets/sprites/red_1.png" alt="Rosso" />
+          </div>
+          <div class="logo-badge">★ 2–8 GIOCATORI • A TURNI ★</div>
           <h1 class="game-title">OFFICE<br /><span>BATTLE</span></h1>
-          <p class="subtitle">Battaglia comica a colpi di palle di carta, elastici e caffè!</p>
+        </div>
 
+        <div class="home-card arcade-panel">
           <div class="field">
             <label for="input-nickname">IL TUO NICKNAME</label>
             <input
@@ -39,14 +45,14 @@
             <div class="turns-row">
               <label for="select-turns">DURATA PARTITA</label>
               <select id="select-turns">
-                <option value="6">6 turni (~2 min)</option>
-                <option value="8" selected>8 turni (~3–4 min)</option>
-                <option value="10">10 turni (~5 min)</option>
+                <option value="6">6 turni (veloce)</option>
+                <option value="8" selected>8 turni (classica)</option>
+                <option value="10">10 turni (epica)</option>
               </select>
             </div>
-            <button id="btn-create" class="btn btn-primary btn-lg">CREA STANZA</button>
+            <button id="btn-create" class="btn btn-launch-big btn-lg">▶ GIOCA / CREA STANZA</button>
 
-            <div class="divider-or"><span>OPPURE ENTRA</span></div>
+            <div class="divider-or"><span>HAI UN CODICE STANZA?</span></div>
 
             <div class="join-row">
               <input
@@ -63,16 +69,16 @@
           <p id="home-error" class="error-msg hidden"></p>
 
           <div class="mini-rules">
-            <div>🎯 Tocca per muoverti, trascina per mirare</div>
-            <div>👔 Attento al Capo: fingi di lavorare!</div>
-            <div>🚽 Telefono segreto in Toilette &amp; ☕ Patti al Caffè</div>
+            <div>🎯 <strong>Trascina</strong> per mirare • <strong>Tocca</strong> dove spostarti</div>
+            <div>🔥 Premi <strong>LANCIA!</strong> quando sei pronto (senza fretta!)</div>
+            <div>👔 Occhio al Capo • 🚽 Chat WC • ☕ Tregua Caffè</div>
           </div>
         </div>
       </section>
 
       <!-- LOBBY SCREEN -->
       <section id="screen-lobby" class="screen">
-        <div class="lobby-card pixel-box">
+        <div class="lobby-card arcade-panel">
           <div class="lobby-header">
             <div>
               <div class="small-label">CODICE STANZA</div>

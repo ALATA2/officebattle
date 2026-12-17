@@ -278,7 +278,7 @@ export class LocalRoomEngine {
     this.inputs.clear();
     this.wind = WIND_PRESETS[turn % WIND_PRESETS.length];
     this.bossPlan = this.buildBossPlan(turn);
-    this.phaseEndsAt = Date.now() + PLANNING_SECONDS * 1000;
+    this.phaseEndsAt = 0; // Untimed turn-based: play at your own pace!
 
     let bIdx = 0;
     let oIdx = 0;
@@ -314,7 +314,6 @@ export class LocalRoomEngine {
     }
 
     this.emitState();
-    this.timer = setTimeout(() => this.resolveTurn(), PLANNING_SECONDS * 1000);
   }
 
   private botInput(bot: PlayerState): PlayerTurnInput {

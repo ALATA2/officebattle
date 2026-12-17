@@ -174,8 +174,17 @@ function resetDraftForNewTurn(me: PlayerState) {
   draft.mode = 'throw';
   draft.moveTo = { x: me.x, y: me.y };
   draft.isDraggingAim = false;
-  draft.aimAngle = me.team === 'blue' ? Math.PI / 2 : -Math.PI / 2;
-  draft.aimPower = 0.8;
+  // Auto-aim toward nearest opponent so trajectory is immediately clear!
+  const enemies = currentState?.players.filter((p) => p.team !== me.team && !p.ko && !p.inToilet) ?? [];
+  if (enemies.length > 0) {
+    enemies.sort((a, b) => dist(me, a) - dist(me, b));
+    const nearest = enemies[0];
+    draft.aimAngle = Math.atan2(nearest.y - me.y, nearest.x - me.x);
+    draft.aimPower = 0.85;
+  } else {
+    draft.aimAngle = me.team === 'blue' ? Math.PI / 2 : -Math.PI / 2;
+    draft.aimPower = 0.85;
+  }
   // Fallback weapon if out of ammo
   if (!WEAPONS[draft.weapon].unlimited && (me.ammo[draft.weapon] ?? 0) <= 0) {
     draft.weapon = 'paper';
@@ -615,12 +624,12 @@ canvas.addEventListener('pointermove', (ev) => {
     pointerDragged = true;
     draft.mode = 'throw';
     draft.isDraggingAim = true;
-    const dx = pos.x - draft.moveTo.x;
-    const dy = pos.y - draft.moveTo.y;
+    const dx = pos.x - me.x;
+    const dy = pos.y - me.y;
     const d = Math.hypot(dx, dy);
     if (d > 4) {
       draft.aimAngle = Math.atan2(dy, dx);
-      draft.aimPower = clamp(d / 140, 0.25, 1.0);
+      draft.aimPower = clamp(d / 150, 0.25, 1.0);
       const activeBars = Math.max(1, Math.min(5, Math.round(draft.aimPower * 5)));
       powerBarsEl.querySelectorAll('.pbar').forEach((bar, idx) => {
         bar.classList.toggle('on', idx < activeBars);
@@ -871,20 +880,21 @@ function updateUrlRoomCode(code: string) {
 // ==========================================
 function loop(now: number) {
   if (currentState && (currentState.phase === 'planning' || currentState.phase === 'resolving')) {
-    // Update countdown timer bar
-    const estServerNow = Date.now() + serverClockOffsetMs;
-    const remMs = Math.max(0, currentState.phaseEndsAt - estServerNow);
+    // Untimed turn indicator (no countdown pressure!)
     if (currentState.phase === 'planning') {
-      const secs = Math.ceil(remMs / 1000);
-      hudTimer.textContent = `00:${String(secs).padStart(2, '0')}`;
-      const pct = clamp((remMs / (PLANNING_SECONDS * 1000)) * 100, 0, 100);
-      timerBarFill.style.width = `${pct}%`;
-      timerBarFill.style.background =
-        secs <= 3 ? '#ef4444' : secs <= 6 ? '#facc15' : 'linear-gradient(90deg, #4ade80, #facc15)';
-    } else {
-      hudTimer.textContent = 'GO!';
+      const humans = currentState.players.filter((p) => !p.isBot && p.connected);
+      const readyHumans = humans.filter((p) => p.ready).length;
+      if (humans.length <= 1) {
+        hudTimer.textContent = 'TOCCA A TE';
+      } else {
+        hudTimer.textContent = `PRONTI ${readyHumans}/${humans.length}`;
+      }
       timerBarFill.style.width = '100%';
-      timerBarFill.style.background = '#38bdf8';
+      timerBarFill.style.background = 'linear-gradient(90deg, #4ade80, #38bdf8)';
+    } else {
+      hudTimer.textContent = 'VIA!';
+      timerBarFill.style.width = '100%';
+      timerBarFill.style.background = '#f97316';
     }
 
     // Compute active replay frame if resolving

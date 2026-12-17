@@ -520,7 +520,7 @@ export class RoomManager {
     room.pactProposals = [];
     room.wind = this.pickWind(turn);
     room.bossPlan = this.buildBossPlan(turn);
-    room.phaseEndsAt = Date.now() + PLANNING_SECONDS * 1000;
+    room.phaseEndsAt = 0; // Untimed turn-based: waits until all players press LANCIA!
 
     // Respawn any KO'd players at team spawns & reset per-turn flags
     let blueIdx = 0;
@@ -560,10 +560,6 @@ export class RoomManager {
     }
 
     this.broadcastState(room);
-
-    room.timer = setTimeout(() => {
-      this.resolveCurrentTurn(room);
-    }, PLANNING_SECONDS * 1000);
   }
 
   private computeBotInput(room: RoomInternal, bot: PlayerState): PlayerTurnInput {

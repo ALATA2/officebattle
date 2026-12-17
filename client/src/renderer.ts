@@ -180,10 +180,10 @@ export class OfficeRenderer {
       this.drawBossPlanningArrow(ctx, state.bossPlan, now);
     }
 
-    // 5. Planning Overlays (Movement Radius + Dashed White Trajectory Arc)
+    // 5. Planning Overlays (Movement Radius + Dashed White Trajectory Arc + Target Lock!)
     const me = state.players.find((p) => p.id === myPlayerId) ?? null;
     if (state.phase === 'planning' && me && !me.ko) {
-      this.drawPlanningOverlays(ctx, me, draft, state.wind, now);
+      this.drawPlanningOverlays(ctx, me, state.players, draft, state.wind, now);
     }
 
     // 6. Coffee Pact Handshake & Golden Tether
@@ -344,6 +344,7 @@ export class OfficeRenderer {
   private drawPlanningOverlays(
     ctx: CanvasRenderingContext2D,
     me: PlayerState,
+    players: PlayerState[],
     draft: PlanningDraft,
     wind: WindState,
     now: number
@@ -352,9 +353,9 @@ export class OfficeRenderer {
 
     if (draft.mode !== 'toilet') {
       ctx.save();
-      ctx.strokeStyle = 'rgba(56, 189, 248, 0.78)';
-      ctx.fillStyle = 'rgba(56, 189, 248, 0.12)';
-      ctx.lineWidth = 1.8;
+      ctx.strokeStyle = 'rgba(56, 189, 248, 0.72)';
+      ctx.fillStyle = 'rgba(56, 189, 248, 0.08)';
+      ctx.lineWidth = 1.6;
       ctx.setLineDash([5, 5]);
       ctx.beginPath();
       ctx.arc(me.x, me.y, moveRange, 0, Math.PI * 2);
@@ -373,7 +374,7 @@ export class OfficeRenderer {
         ctx.lineTo(draft.moveTo.x, draft.moveTo.y);
         ctx.stroke();
 
-        ctx.fillStyle = 'rgba(56, 189, 248, 0.28)';
+        ctx.fillStyle = 'rgba(56, 189, 248, 0.3)';
         ctx.beginPath();
         ctx.arc(draft.moveTo.x, draft.moveTo.y, PLAYER_RADIUS, 0, Math.PI * 2);
         ctx.fill();
@@ -385,7 +386,8 @@ export class OfficeRenderer {
     }
 
     if (draft.mode === 'throw') {
-      const origin = draft.moveTo;
+      // Fire-first physics: shot launches from current position (me.x, me.y) BEFORE repositioning!
+      const origin = { x: me.x, y: me.y };
       const spec = WEAPONS[draft.weapon];
       const speed = spec.speed * (0.62 + 0.38 * draft.aimPower);
       let vx = Math.cos(draft.aimAngle) * speed;
@@ -399,6 +401,7 @@ export class OfficeRenderer {
 
       const pts: Vec2[] = [{ x: px, y: py }];
       let endPoint: Vec2 = { x: px, y: py };
+      let lockedEnemy: PlayerState | null = null;
 
       for (let i = 0; i < 54; i++) {
         vx += wind.vx * spec.windFactor * dt * 2.2;
@@ -440,10 +443,21 @@ export class OfficeRenderer {
         py = ny;
         endPoint = { x: px, y: py };
         pts.push({ x: px, y: py });
+
+        // Check live Target Lock on enemy players!
+        for (const enemy of players) {
+          if (enemy.team === me.team || enemy.ko || enemy.inToilet) continue;
+          if (Math.hypot(px - enemy.x, py - enemy.y) < spec.radius + PLAYER_RADIUS + 4) {
+            lockedEnemy = enemy;
+            endPoint = { x: enemy.x, y: enemy.y };
+            break;
+          }
+        }
+        if (lockedEnemy) break;
       }
 
       ctx.save();
-      ctx.strokeStyle = 'rgba(15, 23, 42, 0.7)';
+      ctx.strokeStyle = 'rgba(15, 23, 42, 0.72)';
       ctx.lineWidth = 4.6;
       ctx.setLineDash([7, 6]);
       ctx.lineDashOffset = -(now * 0.03);
@@ -451,19 +465,35 @@ export class OfficeRenderer {
       pts.forEach((p, idx) => (idx === 0 ? ctx.moveTo(p.x, p.y) : ctx.lineTo(p.x, p.y)));
       ctx.stroke();
 
-      ctx.strokeStyle = draft.weapon === 'rubber_band' ? '#fde047' : '#ffffff';
-      ctx.lineWidth = 2.6;
+      ctx.strokeStyle = lockedEnemy ? '#4ade80' : draft.weapon === 'rubber_band' ? '#fde047' : '#ffffff';
+      ctx.lineWidth = 2.8;
       ctx.stroke();
 
-      // Impact paper-starburst reticle
       ctx.setLineDash([]);
-      ctx.fillStyle = '#ffffff';
-      ctx.strokeStyle = '#0284c7';
-      ctx.lineWidth = 2;
-      ctx.beginPath();
-      ctx.arc(endPoint.x, endPoint.y, 5.2, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.stroke();
+      if (lockedEnemy) {
+        // Pulsing Target Lock Crosshair!
+        const pulse = 18 + Math.sin(now * 0.015) * 3;
+        ctx.strokeStyle = '#ef4444';
+        ctx.lineWidth = 2.5;
+        ctx.beginPath();
+        ctx.arc(lockedEnemy.x, lockedEnemy.y - 4, pulse, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.fillStyle = '#4ade80';
+        ctx.strokeStyle = '#0f172a';
+        ctx.lineWidth = 2.5;
+        ctx.font = 'bold 8.5px monospace';
+        ctx.textAlign = 'center';
+        ctx.strokeText('🎯 COLPO!', lockedEnemy.x, lockedEnemy.y - 46);
+        ctx.fillText('🎯 COLPO!', lockedEnemy.x, lockedEnemy.y - 46);
+      } else {
+        ctx.fillStyle = '#ffffff';
+        ctx.strokeStyle = '#0284c7';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.arc(endPoint.x, endPoint.y, 5.2, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+      }
       ctx.restore();
     }
   }
