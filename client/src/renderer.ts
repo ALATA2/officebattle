@@ -51,21 +51,13 @@ export interface PlanningDraft {
   isDraggingAim: boolean;
 }
 
-const AVATAR_STYLES = [
-  { skin: '#fbcaa0', skinShade: '#e3a576', hair: '#6b3a19', hairHi: '#9a5828', curly: true, bun: false, glasses: true, headphones: false, beard: false },
-  { skin: '#f8c398', skinShade: '#de9d6e', hair: '#7c3f1d', hairHi: '#a95c30', curly: false, bun: true, glasses: false, headphones: false, beard: false },
-  { skin: '#f3b78b', skinShade: '#d49263', hair: '#4a2a14', hairHi: '#784623', curly: false, bun: false, glasses: false, headphones: true, beard: true },
-  { skin: '#fde2c4', skinShade: '#e5be96', hair: '#9a3412', hairHi: '#c2410c', curly: true, bun: false, glasses: true, headphones: false, beard: false },
-  { skin: '#d9986b', skinShade: '#b5744a', hair: '#1f2937', hairHi: '#4b5563', curly: false, bun: false, glasses: false, headphones: false, beard: true },
-  { skin: '#f9c8a2', skinShade: '#df9f72', hair: '#581c87', hairHi: '#9333ea', curly: false, bun: true, glasses: true, headphones: false, beard: false },
-  { skin: '#eab389', skinShade: '#c68a5e', hair: '#374151', hairHi: '#6b7280', curly: true, bun: false, glasses: false, headphones: true, beard: false },
-  { skin: '#fae0c8', skinShade: '#dfb897', hair: '#b45309', hairHi: '#d97706', curly: false, bun: true, glasses: true, headphones: false, beard: false },
-];
-
 export class OfficeRenderer {
   private ctx: CanvasRenderingContext2D;
   private bgImg: HTMLImageElement;
   private bgLoaded = false;
+  private blueSprites: HTMLImageElement[] = [];
+  private redSprites: HTMLImageElement[] = [];
+  private bossSprite: HTMLImageElement;
   public floatingTexts: FloatingText[] = [];
   public particles: Particle[] = [];
   public shakeUntil = 0;
@@ -83,6 +75,19 @@ export class OfficeRenderer {
       this.bgLoaded = true;
     };
     this.bgImg.src = './assets/office-bg.jpg';
+
+    for (let i = 0; i < 4; i++) {
+      const img = new Image();
+      img.src = `./assets/sprites/blue_${i}.png`;
+      this.blueSprites.push(img);
+    }
+    for (let i = 0; i < 3; i++) {
+      const img = new Image();
+      img.src = `./assets/sprites/red_${i}.png`;
+      this.redSprites.push(img);
+    }
+    this.bossSprite = new Image();
+    this.bossSprite.src = './assets/sprites/boss.png';
   }
 
   public addFloatingText(x: number, y: number, text: string, color: string) {
@@ -487,6 +492,22 @@ export class OfficeRenderer {
     }
   }
 
+  private drawHeart(ctx: CanvasRenderingContext2D, cx: number, cy: number, size: number, color: string) {
+    ctx.save();
+    ctx.translate(cx, cy);
+    ctx.beginPath();
+    ctx.moveTo(0, size * 0.45);
+    ctx.bezierCurveTo(-size, -size * 0.15, -size * 0.85, -size, 0, -size * 0.35);
+    ctx.bezierCurveTo(size * 0.85, -size, size, -size * 0.15, 0, size * 0.45);
+    ctx.closePath();
+    ctx.fillStyle = color;
+    ctx.fill();
+    ctx.strokeStyle = '#0f172a';
+    ctx.lineWidth = 1.2;
+    ctx.stroke();
+    ctx.restore();
+  }
+
   private drawPlayer(
     ctx: CanvasRenderingContext2D,
     p: PlayerState,
@@ -511,11 +532,8 @@ export class OfficeRenderer {
     const pretending = rf ? rf.pretendingWork : p.pretendingWork;
     const inToilet = rf ? rf.inToilet : p.inToilet;
     const slipped = rf ? rf.slipped : false;
-    const style = AVATAR_STYLES[p.avatarIndex % AVATAR_STYLES.length];
     const isBlue = p.team === 'blue';
-    const shirtMain = isBlue ? '#60a5fa' : '#ef4444';
-    const shirtShade = isBlue ? '#2563eb' : '#b91c1c';
-    const bob = !ko ? Math.sin(now * 0.006 + p.avatarIndex) * 0.8 : 0;
+    const bob = !ko ? Math.sin(now * 0.006 + p.avatarIndex) * 1.1 : 0;
 
     ctx.save();
     ctx.translate(x, y);
@@ -529,183 +547,56 @@ export class OfficeRenderer {
       ctx.fillStyle = 'rgba(56, 189, 248, 0.25)';
       ctx.lineWidth = 2.5;
       ctx.beginPath();
-      ctx.ellipse(0, 12, 17, 7.5, 0, 0, Math.PI * 2);
+      ctx.ellipse(0, 14, 19, 8, 0, 0, Math.PI * 2);
       ctx.fill();
       ctx.stroke();
       ctx.restore();
     }
 
-    // Soft ground shadow
+    // Ground shadow
     ctx.fillStyle = 'rgba(15, 23, 42, 0.36)';
     ctx.beginPath();
-    ctx.ellipse(0, 13, 12, 5, 0, 0, Math.PI * 2);
+    ctx.ellipse(0, 15, 13, 5.5, 0, 0, Math.PI * 2);
     ctx.fill();
 
+    // Draw real 16-bit PNG character sprite!
+    const sprite = isBlue
+      ? this.blueSprites[p.avatarIndex % this.blueSprites.length]
+      : this.redSprites[p.avatarIndex % this.redSprites.length];
+    const facingLeft = isMe && Math.cos(draft.aimAngle) < -0.15;
+
+    ctx.save();
     ctx.translate(0, bob);
-    if (slipped) {
-      ctx.rotate(Math.sin(now * 0.04) * 0.45);
-    }
+    if (slipped) ctx.rotate(Math.sin(now * 0.04) * 0.45);
+    if (ko) ctx.globalAlpha = 0.65;
+    if (facingLeft) ctx.scale(-1, 1);
 
-    // Legs & Shoes (dynamic stance)
-    ctx.strokeStyle = '#0f172a';
-    ctx.lineWidth = 1.8;
-    ctx.fillStyle = '#334155';
-    this.roundRect(ctx, -8, 5, 6.5, 7, 2);
-    ctx.fill();
-    ctx.stroke();
-    this.roundRect(ctx, 1.5, 5, 6.5, 7, 2);
-    ctx.fill();
-    ctx.stroke();
-    // Shoes
-    ctx.fillStyle = '#78350f';
-    ctx.fillRect(-8.5, 10, 7, 3);
-    ctx.fillRect(1.5, 10, 7, 3);
-
-    // Arms
-    ctx.fillStyle = shirtMain;
-    this.roundRect(ctx, -13.5, -3, 5, 8, 2);
-    ctx.fill();
-    ctx.stroke();
-    this.roundRect(ctx, 8.5, -3, 5, 8, 2);
-    ctx.fill();
-    ctx.stroke();
-    // Hands
-    ctx.fillStyle = style.skin;
-    ctx.beginPath();
-    ctx.arc(-11, 4.5, 2.5, 0, Math.PI * 2);
-    ctx.arc(11, 4.5, 2.5, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.stroke();
-
-    // Rounded Chibi Torso (shirt + collar + lanyard badge)
-    this.roundRect(ctx, -9.5, -5, 19, 12, 4);
-    ctx.fillStyle = shirtMain;
-    ctx.fill();
-    ctx.fillStyle = shirtShade;
-    ctx.fillRect(-8.5, 2, 17, 4.5);
-    ctx.stroke();
-    // Collar + lanyard
-    ctx.fillStyle = '#ffffff';
-    ctx.fillRect(-3, -4.5, 6, 2.5);
-    ctx.fillRect(-1.5, -2, 3, 5.5);
-
-    // Rounded Chibi Head with 2-tone shading
-    ctx.beginPath();
-    ctx.arc(0, -13.5, 10.5, 0, Math.PI * 2);
-    ctx.fillStyle = style.skin;
-    ctx.fill();
-    // Lower chin shadow
-    ctx.beginPath();
-    ctx.arc(0, -12.5, 9.5, 0.25, Math.PI - 0.25);
-    ctx.fillStyle = style.skinShade;
-    ctx.fill();
-    ctx.beginPath();
-    ctx.arc(0, -13.5, 10.5, 0, Math.PI * 2);
-    ctx.strokeStyle = '#0f172a';
-    ctx.lineWidth = 2;
-    ctx.stroke();
-
-    // Lush Hair (curly puffs or bun or sleek)
-    ctx.fillStyle = style.hair;
-    if (style.curly) {
-      ctx.beginPath();
-      ctx.arc(-6, -21, 5.2, 0, Math.PI * 2);
-      ctx.arc(0, -23, 5.8, 0, Math.PI * 2);
-      ctx.arc(6, -21, 5.2, 0, Math.PI * 2);
-      ctx.arc(-9, -16, 4, 0, Math.PI * 2);
-      ctx.arc(9, -16, 4, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.stroke();
-      // Hair highlight
-      ctx.fillStyle = style.hairHi;
-      ctx.beginPath();
-      ctx.arc(-2, -23.5, 2.4, 0, Math.PI * 2);
-      ctx.arc(4, -21.5, 2, 0, Math.PI * 2);
-      ctx.fill();
+    if (sprite && sprite.complete && sprite.naturalWidth > 0) {
+      const targetH = 44;
+      const targetW = (sprite.naturalWidth / sprite.naturalHeight) * targetH;
+      ctx.imageSmoothingEnabled = true;
+      ctx.drawImage(sprite, -targetW / 2, -targetH + 16, targetW, targetH);
     } else {
+      ctx.fillStyle = isBlue ? '#3b82f6' : '#ef4444';
       ctx.beginPath();
-      ctx.arc(0, -16, 10.5, Math.PI * 0.95, Math.PI * 2.05);
+      ctx.arc(0, -6, 12, 0, Math.PI * 2);
       ctx.fill();
-      ctx.stroke();
-      if (style.bun) {
-        ctx.beginPath();
-        ctx.arc(7, -23, 4.5, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.stroke();
-      }
-      ctx.fillStyle = style.hairHi;
-      ctx.fillRect(-5, -23, 7, 2.5);
     }
+    ctx.restore();
 
-    // Blue Headphones
-    if (style.headphones) {
-      ctx.fillStyle = '#2563eb';
-      this.roundRect(ctx, -12.5, -16.5, 3.8, 7.5, 1.5);
-      ctx.fill();
-      ctx.stroke();
-      this.roundRect(ctx, 8.7, -16.5, 3.8, 7.5, 1.5);
-      ctx.fill();
-      ctx.stroke();
-    }
-
-    // Expressive Face
+    // KO spinning stars
     if (ko) {
-      ctx.strokeStyle = '#0f172a';
-      ctx.lineWidth = 1.6;
-      ctx.beginPath();
-      ctx.moveTo(-5, -14.5); ctx.lineTo(-2, -11.5);
-      ctx.moveTo(-2, -14.5); ctx.lineTo(-5, -11.5);
-      ctx.moveTo(2, -14.5); ctx.lineTo(5, -11.5);
-      ctx.moveTo(5, -14.5); ctx.lineTo(2, -11.5);
-      ctx.stroke();
       const sAngle = now * 0.01;
       ctx.fillStyle = '#facc15';
-      ctx.fillRect(Math.cos(sAngle) * 12 - 2, -27 + Math.sin(sAngle) * 3, 4, 4);
-      ctx.fillRect(Math.cos(sAngle + Math.PI) * 12 - 2, -27 + Math.sin(sAngle + Math.PI) * 3, 4, 4);
-    } else {
-      // Cute dark eyes with white glint
-      ctx.fillStyle = '#0f172a';
-      ctx.beginPath();
-      ctx.arc(-3.6, -13, 1.8, 0, Math.PI * 2);
-      ctx.arc(3.6, -13, 1.8, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.fillStyle = '#ffffff';
-      ctx.fillRect(-4.3, -14.2, 1.1, 1.1);
-      ctx.fillRect(2.9, -14.2, 1.1, 1.1);
-      // Rosy cheeks
-      ctx.fillStyle = 'rgba(244, 114, 182, 0.55)';
-      ctx.beginPath();
-      ctx.arc(-6.4, -10.5, 1.6, 0, Math.PI * 2);
-      ctx.arc(6.4, -10.5, 1.6, 0, Math.PI * 2);
-      ctx.fill();
-      // Smile
-      ctx.strokeStyle = '#7c2d12';
-      ctx.lineWidth = 1.3;
-      ctx.beginPath();
-      ctx.arc(0, -10.2, 2.4, 0.15, Math.PI - 0.15);
-      ctx.stroke();
-
-      if (style.glasses) {
-        ctx.strokeStyle = '#1e293b';
-        ctx.lineWidth = 1.3;
-        ctx.strokeRect(-6.5, -15.3, 5.4, 4.4);
-        ctx.strokeRect(1.1, -15.3, 5.4, 4.4);
-        ctx.beginPath();
-        ctx.moveTo(-1.1, -13.2);
-        ctx.lineTo(1.1, -13.2);
-        ctx.stroke();
-      }
-      if (style.beard) {
-        ctx.fillStyle = style.hair;
-        ctx.beginPath();
-        ctx.arc(0, -10.5, 7.5, 0.25, Math.PI - 0.25);
-        ctx.fill();
-      }
+      ctx.strokeStyle = '#0f172a';
+      ctx.lineWidth = 1;
+      ctx.fillRect(Math.cos(sAngle) * 13 - 2, -31 + Math.sin(sAngle) * 3, 4.5, 4.5);
+      ctx.fillRect(Math.cos(sAngle + Math.PI) * 13 - 2, -31 + Math.sin(sAngle + Math.PI) * 3, 4.5, 4.5);
     }
 
     // Equipped weapon in hand during planning
     if (isMe && !rf && !ko && draft.mode === 'throw') {
-      this.drawProjectile(ctx, draft.weapon, -14, -4, 0, now);
+      this.drawProjectile(ctx, draft.weapon, facingLeft ? -16 : 16, -6, 0, now);
     }
 
     // Pretending to work laptop
@@ -722,61 +613,54 @@ export class OfficeRenderer {
 
     // Toilet phone speech bubble
     if (inToilet) {
-      ctx.fillStyle = '#38bdf8';
-      ctx.fillRect(10, -8, 5, 8);
-      this.roundRect(ctx, 10, -25, 17, 11, 3);
+      this.roundRect(ctx, 11, -30, 17, 11, 3);
       ctx.fillStyle = '#ffffff';
       ctx.fill();
       ctx.strokeStyle = '#0f172a';
       ctx.lineWidth = 1.3;
       ctx.stroke();
       ctx.fillStyle = '#0f172a';
-      ctx.fillRect(13, -20, 2, 2);
-      ctx.fillRect(17, -20, 2, 2);
-      ctx.fillRect(21, -20, 2, 2);
+      ctx.fillRect(14, -25, 2, 2);
+      ctx.fillRect(18, -25, 2, 2);
+      ctx.fillRect(22, -25, 2, 2);
     }
 
-    // Crisp Rounded White-Bordered Heart HP Pill (💙 100/100 or ❤️ 70/100)
+    // Crisp Rounded White-Bordered Heart HP Pill (♥ 100/100)
     const hpPct = Math.max(0, hp / p.maxHp);
-    const barW = 44;
-    this.roundRect(ctx, -barW / 2, -37, barW, 11, 5);
+    const barW = 46;
+    const barY = -41;
+    this.roundRect(ctx, -barW / 2, barY, barW, 11.5, 5.5);
     ctx.fillStyle = '#ffffff';
     ctx.fill();
     ctx.strokeStyle = '#0f172a';
     ctx.lineWidth = 1.6;
     ctx.stroke();
 
-    this.roundRect(ctx, -barW / 2 + 1.5, -35.5, barW - 3, 8, 3.5);
+    this.roundRect(ctx, -barW / 2 + 1.5, barY + 1.5, barW - 3, 8.5, 4);
     ctx.fillStyle = '#1e293b';
     ctx.fill();
     if (hpPct > 0) {
-      this.roundRect(ctx, -barW / 2 + 1.5, -35.5, Math.max(5, (barW - 3) * hpPct), 8, 3.5);
+      this.roundRect(ctx, -barW / 2 + 1.5, barY + 1.5, Math.max(6, (barW - 3) * hpPct), 8.5, 4);
       ctx.fillStyle = isBlue ? '#2563eb' : '#dc2626';
       ctx.fill();
     }
     ctx.fillStyle = '#ffffff';
-    ctx.font = 'bold 7px monospace';
+    ctx.font = 'bold 7.2px monospace';
     ctx.textAlign = 'center';
-    ctx.fillText(`${hp}/${p.maxHp}`, 3.5, -29.2);
+    ctx.fillText(`${hp}/${p.maxHp}`, 4, barY + 8.2);
 
-    // Heart icon on left of HP pill
-    ctx.fillStyle = isBlue ? '#38bdf8' : '#f43f5e';
-    ctx.beginPath();
-    ctx.arc(-barW / 2 + 1, -32.5, 4.5, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.strokeStyle = '#0f172a';
-    ctx.lineWidth = 1.2;
-    ctx.stroke();
+    // Real pixel Heart icon on left of HP pill!
+    this.drawHeart(ctx, -barW / 2 + 1.5, barY + 6.2, 5.6, isBlue ? '#38bdf8' : '#f43f5e');
 
     // Name tag pill below feet
     ctx.font = 'bold 7.5px monospace';
     const label = p.name.slice(0, 9);
     const tw = ctx.measureText(label).width + 8;
-    this.roundRect(ctx, -tw / 2, 15, tw, 10, 3);
+    this.roundRect(ctx, -tw / 2, 17, tw, 10, 3);
     ctx.fillStyle = 'rgba(15, 23, 42, 0.85)';
     ctx.fill();
     ctx.fillStyle = isMe ? '#fef08a' : '#f8fafc';
-    ctx.fillText(label, 0, 22.5);
+    ctx.fillText(label, 0, 24.5);
 
     ctx.restore();
   }
@@ -865,60 +749,24 @@ export class OfficeRenderer {
     ctx.lineWidth = 2;
     ctx.stroke();
 
-    // 2x Chibi Boss (bald shiny head, side hair, angry brows, mustache, white shirt, red tie!)
-    ctx.translate(boss.x, boss.y + Math.sin(now * 0.025) * 1.5);
+    // Real 16-bit Boss Sprite!
+    ctx.translate(boss.x, boss.y + Math.sin(now * 0.025) * 1.6);
     ctx.fillStyle = 'rgba(15,23,42,0.38)';
     ctx.beginPath();
-    ctx.ellipse(0, 14, 13, 5, 0, 0, Math.PI * 2);
+    ctx.ellipse(0, 16, 14, 5.5, 0, 0, Math.PI * 2);
     ctx.fill();
 
-    ctx.strokeStyle = '#0f172a';
-    ctx.lineWidth = 2;
-    // Striding legs
-    const stride = Math.sin(now * 0.03) * 2.5;
-    ctx.fillStyle = '#334155';
-    this.roundRect(ctx, -7.5 + stride, 5, 6.5, 8, 2);
-    ctx.fill();
-    ctx.stroke();
-    this.roundRect(ctx, 1 - stride, 5, 6.5, 8, 2);
-    ctx.fill();
-    ctx.stroke();
-
-    // White shirt + red tie
-    this.roundRect(ctx, -10.5, -6, 21, 13, 4);
-    ctx.fillStyle = '#f8fafc';
-    ctx.fill();
-    ctx.stroke();
-    ctx.fillStyle = '#dc2626';
-    ctx.fillRect(-2, -4, 4, 10);
-
-    // Bald head
-    ctx.beginPath();
-    ctx.arc(0, -15, 11, 0, Math.PI * 2);
-    ctx.fillStyle = '#f5be95';
-    ctx.fill();
-    ctx.stroke();
-    // Shiny bald highlight
-    ctx.fillStyle = '#fef3c7';
-    ctx.beginPath();
-    ctx.ellipse(-3, -21, 4, 1.8, -0.3, 0, Math.PI * 2);
-    ctx.fill();
-    // Side hair tufts
-    ctx.fillStyle = '#475569';
-    ctx.fillRect(-11.5, -17, 3.5, 6);
-    ctx.fillRect(8, -17, 3.5, 6);
-    // Angry eyebrows + eyes + thick mustache
-    ctx.fillStyle = '#0f172a';
-    ctx.fillRect(-6, -17, 5, 2.2);
-    ctx.fillRect(1, -17, 5, 2.2);
-    ctx.beginPath();
-    ctx.arc(-3.5, -13.5, 1.6, 0, Math.PI * 2);
-    ctx.arc(3.5, -13.5, 1.6, 0, Math.PI * 2);
-    ctx.fill();
-    // Thick mustache
-    ctx.fillStyle = '#3f2e21';
-    this.roundRect(ctx, -6, -11, 12, 3.6, 1.5);
-    ctx.fill();
+    const bossFacingRight = Math.cos(boss.angle) >= 0;
+    ctx.save();
+    // boss.png faces left by default, so flip horizontally when walking right
+    if (bossFacingRight) ctx.scale(-1, 1);
+    if (this.bossSprite && this.bossSprite.complete && this.bossSprite.naturalWidth > 0) {
+      const targetH = 48;
+      const targetW = (this.bossSprite.naturalWidth / this.bossSprite.naturalHeight) * targetH;
+      ctx.imageSmoothingEnabled = true;
+      ctx.drawImage(this.bossSprite, -targetW / 2, -targetH + 17, targetW, targetH);
+    }
+    ctx.restore();
 
     ctx.restore();
   }

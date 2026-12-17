@@ -433,19 +433,32 @@ select:focus {
 
 .hud-mini-logo {
   display: flex;
-  align-items: baseline;
+  align-items: center;
   gap: 5px;
   font-family: var(--font-pixel);
-  font-size: 13px;
   line-height: 1;
 }
 
+.logo-stack {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1px;
+}
+
+.logo-deco {
+  font-size: 16px;
+  filter: drop-shadow(1px 2px 0 #0f172a);
+}
+
 .hud-mini-logo .logo-top {
+  font-size: 11px;
   color: #bae6fd;
-  text-shadow: 2px 2px 0 #0f172a;
+  text-shadow: 2px 2px 0 #0f172a, -1px -1px 0 #0f172a;
 }
 
 .hud-mini-logo .logo-bot {
+  font-size: 12px;
   color: #facc15;
   text-shadow: 2px 2px 0 #9a3412, -1px -1px 0 #0f172a;
 }
@@ -501,8 +514,8 @@ select:focus {
 }
 
 .portrait-chip {
-  width: 24px;
-  height: 24px;
+  width: 26px;
+  height: 26px;
   border-radius: 5px;
   border: 2px solid #0f172a;
   background: #fde68a;
@@ -513,9 +526,10 @@ select:focus {
   box-shadow: inset 0 1px 0 #fff;
 }
 
-.portrait-chip svg {
-  width: 22px;
-  height: 22px;
+.portrait-chip img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
   display: block;
 }
 
@@ -658,7 +672,7 @@ select:focus {
   color: #fef3c7;
 }
 
-/* FULL-WIDTH ARENA */
+/* FULL-WIDTH EDGE-TO-EDGE ARENA */
 .arena-wrap {
   flex: 1;
   min-height: 0;
@@ -673,7 +687,7 @@ select:focus {
 #game-canvas {
   width: 100%;
   height: 100%;
-  object-fit: contain;
+  display: block;
   touch-action: none;
   cursor: crosshair;
 }
@@ -1193,19 +1207,19 @@ select:focus {
   box-shadow: 0 4px 12px rgba(0, 0, 0, 0.6);
 }
 
-/* VERSION CODE BADGE (BOTTOM-LEFT) */
+/* VERSION CODE BADGE (BOTTOM-LEFT, CLEAR OF D-PAD) */
 .version-badge {
   position: absolute;
   left: 6px;
-  bottom: 4px;
+  bottom: 92px;
   z-index: 90;
   pointer-events: none;
   font-family: var(--font-pixel);
-  font-size: 8px;
-  color: rgba(248, 250, 252, 0.72);
-  background: rgba(15, 13, 28, 0.72);
-  border: 1px solid rgba(148, 163, 184, 0.35);
-  border-radius: 3px;
+  font-size: 7.5px;
+  color: rgba(248, 250, 252, 0.85);
+  background: rgba(15, 23, 42, 0.72);
+  border: 1px solid rgba(148, 163, 184, 0.45);
+  border-radius: 4px;
   padding: 2px 5px;
   letter-spacing: 1px;
 }

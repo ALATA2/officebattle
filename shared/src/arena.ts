@@ -1,7 +1,7 @@
 import type { MovableProp, StaticObstacle, Vec2, WeaponId, WeaponSpec, ZoneRect } from './types.js';
 
 export const APP_NAME = 'Office Battle';
-export const APP_VERSION = '0007';
+export const APP_VERSION = '0008';
 
 export const ARENA_W = 360;
 export const ARENA_H = 540;
@@ -291,10 +291,9 @@ export const STATIC_OBSTACLES: StaticObstacle[] = [
 
 export function createInitialProps(): MovableProp[] {
   return [
-    { id: 'chair_1', kind: 'chair', x: 118, y: 214, radius: 10, knocked: false, angle: 0 },
-    { id: 'chair_2', kind: 'chair', x: 234, y: 268, radius: 10, knocked: false, angle: 0 },
-    { id: 'plant_1', kind: 'plant', x: 108, y: 344, radius: 11, knocked: false, angle: 0 },
-    { id: 'stack_1', kind: 'paper_stack', x: 158, y: 418, radius: 9, knocked: false, angle: 0 },
+    { id: 'stack_1', kind: 'paper_stack', x: 118, y: 220, radius: 9, knocked: false, angle: 0 },
+    { id: 'stack_2', kind: 'paper_stack', x: 234, y: 268, radius: 9, knocked: false, angle: 0 },
+    { id: 'stack_3', kind: 'paper_stack', x: 158, y: 418, radius: 9, knocked: false, angle: 0 },
   ];
 }
 

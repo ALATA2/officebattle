@@ -174,7 +174,9 @@ export class LocalRoomEngine {
         stats: this.createStats(),
       },
     ];
-    // Add 1 Bot opponent automatically so you can click INIZIA BATTAGLIA right away!
+    // Add 3 Bots automatically for a lively 2v2 office battle right away!
+    this.addBot();
+    this.addBot();
     this.addBot();
     const state = this.snapshot();
     setTimeout(() => this.emitState(), 0);
