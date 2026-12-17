@@ -224,16 +224,26 @@ export class OfficeRenderer {
 
   private drawPuddle(ctx: CanvasRenderingContext2D, pud: CoffeePuddle) {
     ctx.save();
-    ctx.fillStyle = 'rgba(85, 42, 12, 0.78)';
+    ctx.translate(pud.x, pud.y);
+    // Organic splashed coffee puddle with droplets
+    ctx.fillStyle = 'rgba(101, 52, 16, 0.62)';
     ctx.beginPath();
-    ctx.ellipse(pud.x, pud.y, pud.radius, pud.radius * 0.72, 0.15, 0, Math.PI * 2);
+    ctx.ellipse(0, 0, pud.radius * 0.85, pud.radius * 0.52, 0.15, 0, Math.PI * 2);
     ctx.fill();
-    ctx.strokeStyle = '#3b1704';
-    ctx.lineWidth = 1.5;
-    ctx.stroke();
-    ctx.fillStyle = 'rgba(180, 108, 32, 0.5)';
     ctx.beginPath();
-    ctx.ellipse(pud.x - 5, pud.y - 4, pud.radius * 0.42, pud.radius * 0.24, 0, 0, Math.PI * 2);
+    ctx.ellipse(-pud.radius * 0.5, 4, pud.radius * 0.42, pud.radius * 0.28, -0.3, 0, Math.PI * 2);
+    ctx.ellipse(pud.radius * 0.55, -3, pud.radius * 0.36, pud.radius * 0.24, 0.4, 0, Math.PI * 2);
+    ctx.fill();
+    // Little coffee splatter droplets
+    ctx.beginPath();
+    ctx.arc(-pud.radius * 0.95, -5, 2.5, 0, Math.PI * 2);
+    ctx.arc(pud.radius * 0.92, 6, 3, 0, Math.PI * 2);
+    ctx.arc(4, pud.radius * 0.68, 2.2, 0, Math.PI * 2);
+    ctx.fill();
+    // Glossy amber sheen
+    ctx.fillStyle = 'rgba(217, 139, 54, 0.45)';
+    ctx.beginPath();
+    ctx.ellipse(-4, -3, pud.radius * 0.32, pud.radius * 0.15, -0.1, 0, Math.PI * 2);
     ctx.fill();
     ctx.restore();
   }
@@ -289,15 +299,22 @@ export class OfficeRenderer {
       ctx.arc(3, -8, 3, 0, Math.PI * 2);
       ctx.fill();
     } else {
-      this.roundRect(ctx, -7, -6, 14, 12, 2);
-      ctx.fillStyle = '#f8fafc';
+      // 3D stacked office paper ream with soft shadow
+      ctx.fillStyle = 'rgba(15,23,42,0.28)';
+      ctx.fillRect(-6, -1, 14, 10);
+      this.roundRect(ctx, -7, -5, 14, 11, 1.5);
+      ctx.fillStyle = '#cbd5e1';
       ctx.fill();
       ctx.strokeStyle = '#334155';
-      ctx.lineWidth = 1.5;
+      ctx.lineWidth = 1.4;
       ctx.stroke();
-      ctx.fillStyle = '#cbd5e1';
-      ctx.fillRect(-5, -2, 10, 2);
-      ctx.fillRect(-5, 2, 7, 2);
+      this.roundRect(ctx, -7, -8, 14, 10, 1.5);
+      ctx.fillStyle = '#f8fafc';
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = '#94a3b8';
+      ctx.fillRect(-4, -5, 8, 1.5);
+      ctx.fillRect(-4, -2, 6, 1.5);
     }
 
     ctx.restore();
@@ -370,20 +387,20 @@ export class OfficeRenderer {
     if (draft.mode === 'throw') {
       const origin = draft.moveTo;
       const spec = WEAPONS[draft.weapon];
-      const speed = spec.speed * (0.55 + 0.45 * draft.aimPower);
+      const speed = spec.speed * (0.62 + 0.38 * draft.aimPower);
       let vx = Math.cos(draft.aimAngle) * speed;
       let vy = Math.sin(draft.aimAngle) * speed;
       let px = origin.x + Math.cos(draft.aimAngle) * (PLAYER_RADIUS + 4);
       let py = origin.y + Math.sin(draft.aimAngle) * (PLAYER_RADIUS + 4);
       let bouncesLeft = spec.bounces;
       let traveled = 0;
-      const maxRange = spec.maxRange * (0.45 + 0.55 * draft.aimPower);
+      const maxRange = spec.maxRange * (0.55 + 0.45 * draft.aimPower);
       const dt = 1 / 20;
 
       const pts: Vec2[] = [{ x: px, y: py }];
       let endPoint: Vec2 = { x: px, y: py };
 
-      for (let i = 0; i < 34; i++) {
+      for (let i = 0; i < 54; i++) {
         vx += wind.vx * spec.windFactor * dt * 2.2;
         vy += wind.vy * spec.windFactor * dt * 2.2;
         const nx = px + vx * dt;

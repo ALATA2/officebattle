@@ -75,7 +75,7 @@ export interface SimulationResult {
 const TICK_RATE = 20;
 const DT = 1 / TICK_RATE;
 const MOVE_TICKS = 18;
-const TOTAL_TICKS = 64;
+const TOTAL_TICKS = 72;
 
 export function sanitizeMoveTarget(player: PlayerState, desired: Vec2): Vec2 {
   const maxMove = BASE_MOVE_RANGE * (player.truceBuffActive ? TRUCE_MOVE_BONUS : 1);
@@ -272,7 +272,7 @@ export function simulateTurn(params: {
         }
         const finalSpec = WEAPONS[weaponId];
         const power = clamp(sp.input.aimPower, 0.25, 1.0);
-        const speed = finalSpec.speed * (0.55 + 0.45 * power);
+        const speed = finalSpec.speed * (0.62 + 0.38 * power);
         const vx = Math.cos(sp.input.aimAngle) * speed;
         const vy = Math.sin(sp.input.aimAngle) * speed;
 
@@ -289,7 +289,7 @@ export function simulateTurn(params: {
           bouncesLeft: finalSpec.bounces,
           didBounce: false,
           distanceTraveled: 0,
-          maxRange: finalSpec.maxRange * (0.45 + 0.55 * power),
+          maxRange: finalSpec.maxRange * (0.55 + 0.45 * power),
           active: true,
         });
       }

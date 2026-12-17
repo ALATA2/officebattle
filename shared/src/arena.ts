@@ -1,7 +1,7 @@
 import type { MovableProp, StaticObstacle, Vec2, WeaponId, WeaponSpec, ZoneRect } from './types.js';
 
 export const APP_NAME = 'Office Battle';
-export const APP_VERSION = '0008';
+export const APP_VERSION = '0009';
 
 export const ARENA_W = 360;
 export const ARENA_H = 540;
@@ -10,7 +10,7 @@ export const PLAYER_MAX_HP = 100;
 export const BASE_MOVE_RANGE = 76;
 export const TRUCE_MOVE_BONUS = 1.18;
 export const PLANNING_SECONDS = 12;
-export const RESOLVING_MS = 3800;
+export const RESOLVING_MS = 4000;
 export const DEFAULT_MAX_TURNS = 8;
 export const MIN_PLAYERS = 2;
 export const MAX_PLAYERS = 8;
@@ -29,16 +29,16 @@ export const WEAPONS: Record<WeaponId, WeaponSpec> = {
     id: 'paper',
     name: 'Palla di Carta',
     shortName: 'Carta',
-    description: 'Illimitata, leggera, sente il vento del clima.',
+    description: 'Illimitata, lunga gittata, sente il vento del clima.',
     unlimited: true,
     initialAmmo: 99,
     damage: 34,
-    speed: 235,
-    maxRange: 255,
+    speed: 315,
+    maxRange: 440,
     radius: 6,
     bounces: 0,
-    windFactor: 1.25,
-    propPush: 16,
+    windFactor: 1.15,
+    propPush: 18,
     hitPoints: 10,
     bounceBonus: 0,
   },
@@ -46,16 +46,16 @@ export const WEAPONS: Record<WeaponId, WeaponSpec> = {
     id: 'rubber_band',
     name: 'Elastico',
     shortName: 'Elastico',
-    description: 'Veloce e rimbalza fino a 2 volte! Bonus rimbalzo.',
+    description: 'Super veloce e rimbalza fino a 3 volte! Bonus rimbalzo.',
     unlimited: true,
     initialAmmo: 99,
     damage: 30,
-    speed: 290,
-    maxRange: 340,
+    speed: 375,
+    maxRange: 560,
     radius: 5,
-    bounces: 2,
-    windFactor: 0.55,
-    propPush: 10,
+    bounces: 3,
+    windFactor: 0.45,
+    propPush: 12,
     hitPoints: 12,
     bounceBonus: 12,
   },
@@ -63,15 +63,15 @@ export const WEAPONS: Record<WeaponId, WeaponSpec> = {
     id: 'stapler',
     name: 'Cucitrice',
     shortName: 'Cucitrice',
-    description: 'Pesante (2 colpi): gran botta e sposta sedie/piante.',
+    description: 'Pesante (2 colpi): gran botta, quasi immune al vento.',
     unlimited: false,
     initialAmmo: 2,
     damage: 62,
-    speed: 195,
-    maxRange: 215,
+    speed: 270,
+    maxRange: 360,
     radius: 8,
     bounces: 0,
-    windFactor: 0.25,
+    windFactor: 0.22,
     propPush: 42,
     hitPoints: 20,
     bounceBonus: 0,
@@ -80,15 +80,15 @@ export const WEAPONS: Record<WeaponId, WeaponSpec> = {
     id: 'coffee',
     name: 'Caffè Bollente',
     shortName: 'Caffè',
-    description: '2 colpi: crea una pozza scivolosa per 2 turni.',
+    description: '2 colpi: lunga gittata, lascia una pozza scivolosa.',
     unlimited: false,
     initialAmmo: 2,
     damage: 38,
-    speed: 210,
-    maxRange: 230,
+    speed: 290,
+    maxRange: 390,
     radius: 7,
     bounces: 0,
-    windFactor: 0.7,
+    windFactor: 0.6,
     propPush: 18,
     hitPoints: 14,
     bounceBonus: 0,
@@ -297,18 +297,19 @@ export function createInitialProps(): MovableProp[] {
   ];
 }
 
+// Players start right at their own office desks, then the battle escalates across the office!
 export const BLUE_SPAWNS: Vec2[] = [
-  { x: 112, y: 102 },
-  { x: 180, y: 102 },
-  { x: 246, y: 102 },
-  { x: 306, y: 108 },
+  { x: 56, y: 342 },  // Middle-left computer desk chair
+  { x: 184, y: 280 }, // Center cubicle desk
+  { x: 100, y: 410 }, // Lower-left computer desk
+  { x: 302, y: 106 }, // Upper-right window desk area
 ];
 
 export const ORANGE_SPAWNS: Vec2[] = [
-  { x: 112, y: 454 },
-  { x: 112, y: 396 },
-  { x: 148, y: 498 },
-  { x: 224, y: 422 },
+  { x: 234, y: 446 }, // Bottom executive desk
+  { x: 220, y: 418 }, // Lower-right cubicle desk
+  { x: 158, y: 486 }, // Bottom-left executive chair
+  { x: 112, y: 102 }, // Upper-left hallway
 ];
 
 export function clamp(val: number, min: number, max: number): number {

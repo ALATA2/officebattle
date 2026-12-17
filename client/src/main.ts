@@ -248,7 +248,9 @@ function syncUI() {
         ? '🚽 In WC: apri 📱!'
         : draft.mode === 'pretend_work'
           ? '💻 Modalità lavoro!'
-          : '🎯 Tocca e trascina';
+          : state.turn === 1
+            ? '💼 Alle scrivanie! Via!'
+            : '🎯 Tocca e trascina';
   }
 
   // Update POTENZA 5-bar meter
@@ -282,7 +284,7 @@ function syncUI() {
     btnLaunch.disabled = state.phase !== 'planning';
     const launchTxt = btnLaunch.querySelector('.launch-txt');
     if (state.phase === 'resolving') {
-      if (launchTxt) launchTxt.textContent = 'AZIONE...';
+      if (launchTxt) launchTxt.textContent = 'VIA!';
       btnLaunch.classList.remove('ready');
     } else if (me.ready) {
       if (launchTxt) launchTxt.textContent = 'PRONTO ✓';
