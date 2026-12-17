@@ -108,7 +108,7 @@ export class LocalRoomEngine {
       return { active: false, startX: 0, startY: 0, endX: 0, endY: 0, visionRange: 175, visionHalfAngle: 0.62, warningText: '' };
     }
     const leftToRight = turn % 2 === 0;
-    const corridorY = turn === 5 ? 216 : 92;
+    const corridorY = turn === 5 ? 266 : 102;
     return {
       active: true,
       startX: leftToRight ? 28 : ARENA_W - 28,
@@ -285,8 +285,8 @@ export class LocalRoomEngine {
       p.pretendingWork = false;
       if (p.inToilet) {
         p.inToilet = false;
-        p.x = 104;
-        p.y = 58;
+        p.x = 52;
+        p.y = 198;
       }
       if (p.ko) {
         const sp = p.team === 'blue' ? BLUE_SPAWNS[bIdx++ % BLUE_SPAWNS.length] : ORANGE_SPAWNS[oIdx++ % ORANGE_SPAWNS.length];

@@ -140,7 +140,7 @@ export class RoomManager {
       };
     }
     const leftToRight = turn % 2 === 0;
-    const corridorY = turn === 5 ? 216 : 92;
+    const corridorY = turn === 5 ? 266 : 102;
     return {
       active: true,
       startX: leftToRight ? 28 : ARENA_W - 28,
@@ -529,10 +529,10 @@ export class RoomManager {
       p.ready = false;
       p.pretendingWork = false;
       if (p.inToilet) {
-        // Stepping out of toilet at start of next turn to a safe spot outside WC
+        // Stepping out of toilet at start of next turn to a safe spot outside WC doorway
         p.inToilet = false;
-        p.x = 104;
-        p.y = 58;
+        p.x = 52;
+        p.y = 198;
       }
       if (p.ko) {
         const sp = p.team === 'blue' ? this.getSpawnPosition('blue', blueIdx++) : this.getSpawnPosition('orange', orangeIdx++);

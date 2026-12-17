@@ -207,17 +207,25 @@ function syncUI() {
   hudWind.textContent = `💨 ${state.wind.label.replace('AC ', '')}`;
   hudRoomCode.textContent = state.code;
 
-  // Render mini team portraits in top arcade bar
-  const avatarIcons = ['🧑‍💻', '👩', '🧔', '🤓', '👨', '👩‍💻', '🧑', '👩‍🦰'];
+  // Render crisp custom 16-bit SVG portraits in top arcade bar
+  const makePortraitSvg = (avatarIdx: number, team: 'blue' | 'orange') => {
+    const hairs = ['#6b3a19', '#7c3f1d', '#4a2a14', '#9a3412', '#1f2937', '#581c87', '#374151', '#b45309'];
+    const skins = ['#fbcaa0', '#f8c398', '#f3b78b', '#fde2c4', '#d9986b', '#f9c8a2', '#eab389', '#fae0c8'];
+    const h = hairs[avatarIdx % hairs.length];
+    const s = skins[avatarIdx % skins.length];
+    const shirt = team === 'blue' ? '#3b82f6' : '#ef4444';
+    const glasses = avatarIdx % 3 === 0 ? `<rect x="5" y="9" width="5" height="4" fill="none" stroke="#111" stroke-width="1.2"/><rect x="12" y="9" width="5" height="4" fill="none" stroke="#111" stroke-width="1.2"/>` : '';
+    return `<svg viewBox="0 0 22 22"><rect width="22" height="22" fill="${team === 'blue' ? '#bfdbfe' : '#fecdd3'}"/><rect x="4" y="16" width="14" height="6" rx="2" fill="${shirt}" stroke="#111" stroke-width="1.4"/><circle cx="11" cy="11" r="6.5" fill="${s}" stroke="#111" stroke-width="1.4"/><path d="M4 10 C4 3 18 3 18 10 C15 7 7 7 4 10 Z" fill="${h}" stroke="#111" stroke-width="1.2"/><circle cx="8.5" cy="11" r="1.2" fill="#111"/><circle cx="13.5" cy="11" r="1.2" fill="#111"/>${glasses}</svg>`;
+  };
   portraitsBlue.innerHTML = state.players
     .filter((p) => p.team === 'blue')
     .slice(0, 3)
-    .map((p) => `<span class="portrait-chip" title="${escapeHtml(p.name)}">${avatarIcons[p.avatarIndex % avatarIcons.length]}</span>`)
+    .map((p) => `<span class="portrait-chip" title="${escapeHtml(p.name)}">${makePortraitSvg(p.avatarIndex, 'blue')}</span>`)
     .join('');
   portraitsOrange.innerHTML = state.players
     .filter((p) => p.team === 'orange')
     .slice(0, 3)
-    .map((p) => `<span class="portrait-chip" title="${escapeHtml(p.name)}">${avatarIcons[p.avatarIndex % avatarIcons.length]}</span>`)
+    .map((p) => `<span class="portrait-chip" title="${escapeHtml(p.name)}">${makePortraitSvg(p.avatarIndex, 'orange')}</span>`)
     .join('');
 
   // Dynamic status / boss pill
@@ -227,7 +235,7 @@ function syncUI() {
   } else if (me && me.trucePartnerId && me.truceTurnsLeft > 0) {
     const partner = state.players.find((p) => p.id === me.trucePartnerId);
     gameBanner.classList.add('truce');
-    gameBanner.textContent = `🤝 TREGUA con ${partner?.name ?? '?'}`;
+    gameBanner.textContent = `🤝 TREGUA: ${partner?.name ?? '?'}`;
   } else if (state.phase === 'resolving' && state.lastResolution?.summaryLines.length) {
     gameBanner.classList.add('calm');
     gameBanner.textContent = state.lastResolution.summaryLines[0];
@@ -235,10 +243,10 @@ function syncUI() {
     gameBanner.classList.add('calm');
     gameBanner.textContent =
       draft.mode === 'toilet'
-        ? '🚽 Pausa WC: apri 📱!'
+        ? '🚽 In WC: apri 📱!'
         : draft.mode === 'pretend_work'
-          ? '💻 Fingi di lavorare: sicuro!'
-          : '🎯 Tocca: muovi • Trascina: mira';
+          ? '💻 Modalità lavoro!'
+          : '🎯 Tocca e trascina';
   }
 
   // Update POTENZA 5-bar meter

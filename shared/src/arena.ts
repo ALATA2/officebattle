@@ -1,7 +1,7 @@
 import type { MovableProp, StaticObstacle, Vec2, WeaponId, WeaponSpec, ZoneRect } from './types.js';
 
 export const APP_NAME = 'Office Battle';
-export const APP_VERSION = '0006';
+export const APP_VERSION = '0007';
 
 export const ARENA_W = 360;
 export const ARENA_H = 540;
@@ -15,14 +15,14 @@ export const DEFAULT_MAX_TURNS = 8;
 export const MIN_PLAYERS = 2;
 export const MAX_PLAYERS = 8;
 
-export const TOILET_ZONE: ZoneRect = { x: 10, y: 42, w: 66, h: 96 };
-export const TOILET_SPOT: Vec2 = { x: 42, y: 102 };
+export const TOILET_ZONE: ZoneRect = { x: 16, y: 46, w: 72, h: 132 };
+export const TOILET_SPOT: Vec2 = { x: 52, y: 152 };
 
-export const COFFEE_ZONE: ZoneRect = { x: 266, y: 158, w: 84, h: 92 };
-export const COFFEE_INTERACT_CENTER: Vec2 = { x: 306, y: 212 };
-export const COFFEE_INTERACT_RADIUS = 56;
+export const COFFEE_ZONE: ZoneRect = { x: 252, y: 160, w: 92, h: 154 };
+export const COFFEE_INTERACT_CENTER: Vec2 = { x: 298, y: 266 };
+export const COFFEE_INTERACT_RADIUS = 54;
 
-export const AC_POSITION: Vec2 = { x: 332, y: 22 };
+export const AC_POSITION: Vec2 = { x: 320, y: 40 };
 
 export const WEAPONS: Record<WeaponId, WeaponSpec> = {
   paper: {
@@ -99,24 +99,47 @@ export const WEAPONS: Record<WeaponId, WeaponSpec> = {
 export const WEAPON_ORDER: WeaponId[] = ['paper', 'rubber_band', 'stapler', 'coffee'];
 
 export const STATIC_OBSTACLES: StaticObstacle[] = [
-  // Toilet room walls (top-left, open doorway on bottom-left/right)
+  // Top architectural wall (entrance + windows)
+  {
+    id: 'top_wall',
+    kind: 'wall',
+    x: 0,
+    y: 0,
+    w: 360,
+    h: 74,
+    blocksMovement: true,
+    blocksProjectiles: true,
+    blocksBossSight: true,
+  },
+  // Toilet room walls (top-left, open doorway at x: 38..68, y: 174)
   {
     id: 'wc_wall_right',
     kind: 'toilet_wall',
-    x: 74,
-    y: 40,
-    w: 8,
-    h: 100,
+    x: 84,
+    y: 44,
+    w: 6,
+    h: 136,
     blocksMovement: true,
     blocksProjectiles: true,
     blocksBossSight: true,
   },
   {
-    id: 'wc_wall_bottom',
+    id: 'wc_wall_bottom_l',
     kind: 'toilet_wall',
-    x: 34,
-    y: 136,
-    w: 48,
+    x: 16,
+    y: 174,
+    w: 22,
+    h: 8,
+    blocksMovement: true,
+    blocksProjectiles: true,
+    blocksBossSight: true,
+  },
+  {
+    id: 'wc_wall_bottom_r',
+    kind: 'toilet_wall',
+    x: 70,
+    y: 174,
+    w: 20,
     h: 8,
     blocksMovement: true,
     blocksProjectiles: true,
@@ -126,58 +149,69 @@ export const STATIC_OBSTACLES: StaticObstacle[] = [
   {
     id: 'meeting_table',
     kind: 'meeting_table',
-    x: 98,
-    y: 122,
-    w: 136,
-    h: 72,
+    x: 132,
+    y: 120,
+    w: 118,
+    h: 126,
     blocksMovement: true,
     blocksProjectiles: true,
     blocksBossSight: true,
     label: 'RIUNIONE',
   },
-  // Enclosed Coffee Room (SALA CAFFÈ - middle-right, doorway on bottom)
+  // Enclosed Coffee Room (SALA CAFFÈ - middle-right, doorway at x: 282..314, y: 310)
   {
-    id: 'coffee_wall_top',
+    id: 'coffee_machine',
+    kind: 'coffee_machine',
+    x: 250,
+    y: 156,
+    w: 94,
+    h: 72,
+    blocksMovement: true,
+    blocksProjectiles: true,
+    blocksBossSight: true,
+    label: 'CAFFÈ',
+  },
+  {
+    id: 'coffee_wall_left',
     kind: 'wall',
-    x: 262,
-    y: 152,
-    w: 88,
+    x: 248,
+    y: 156,
+    w: 8,
+    h: 160,
+    blocksMovement: true,
+    blocksProjectiles: true,
+    blocksBossSight: true,
+  },
+  {
+    id: 'coffee_wall_bot_l',
+    kind: 'wall',
+    x: 248,
+    y: 310,
+    w: 34,
     h: 8,
     blocksMovement: true,
     blocksProjectiles: true,
     blocksBossSight: true,
   },
   {
-    id: 'coffee_wall_left',
+    id: 'coffee_wall_bot_r',
     kind: 'wall',
-    x: 262,
-    y: 152,
-    w: 8,
-    h: 58,
+    x: 314,
+    y: 310,
+    w: 30,
+    h: 8,
     blocksMovement: true,
     blocksProjectiles: true,
     blocksBossSight: true,
   },
-  {
-    id: 'coffee_machine',
-    kind: 'coffee_machine',
-    x: 270,
-    y: 160,
-    w: 78,
-    h: 34,
-    blocksMovement: true,
-    blocksProjectiles: true,
-    blocksBossSight: true,
-    label: 'CAFFÈ',
-  },
-  // Left office desks & printer
+  // Middle-left desk & copier/printer
   {
     id: 'desk_ml',
     kind: 'desk',
-    x: 12,
-    y: 232,
-    w: 64,
-    h: 34,
+    x: 18,
+    y: 274,
+    w: 62,
+    h: 52,
     blocksMovement: true,
     blocksProjectiles: true,
     blocksBossSight: true,
@@ -185,10 +219,10 @@ export const STATIC_OBSTACLES: StaticObstacle[] = [
   {
     id: 'printer',
     kind: 'printer',
-    x: 78,
-    y: 244,
-    w: 32,
-    h: 46,
+    x: 82,
+    y: 264,
+    w: 34,
+    h: 50,
     blocksMovement: true,
     blocksProjectiles: true,
     blocksBossSight: true,
@@ -199,21 +233,32 @@ export const STATIC_OBSTACLES: StaticObstacle[] = [
     id: 'desk_center',
     kind: 'desk',
     x: 140,
-    y: 256,
+    y: 298,
     w: 88,
-    h: 42,
+    h: 94,
     blocksMovement: true,
     blocksProjectiles: true,
     blocksBossSight: true,
   },
-  // Lower-left desk
+  // Lower-left desk & planter
   {
     id: 'desk_bl',
     kind: 'desk',
-    x: 12,
-    y: 334,
-    w: 62,
-    h: 34,
+    x: 18,
+    y: 374,
+    w: 66,
+    h: 54,
+    blocksMovement: true,
+    blocksProjectiles: true,
+    blocksBossSight: true,
+  },
+  {
+    id: 'planter_bl',
+    kind: 'divider',
+    x: 18,
+    y: 448,
+    w: 66,
+    h: 28,
     blocksMovement: true,
     blocksProjectiles: true,
     blocksBossSight: true,
@@ -222,22 +267,22 @@ export const STATIC_OBSTACLES: StaticObstacle[] = [
   {
     id: 'desk_br',
     kind: 'desk',
-    x: 264,
-    y: 318,
-    w: 84,
-    h: 46,
+    x: 248,
+    y: 342,
+    w: 96,
+    h: 96,
     blocksMovement: true,
     blocksProjectiles: true,
     blocksBossSight: true,
   },
-  // Bottom-center executive desk
+  // Bottom executive desk
   {
     id: 'desk_bottom',
     kind: 'desk',
-    x: 166,
-    y: 424,
-    w: 118,
-    h: 44,
+    x: 176,
+    y: 462,
+    w: 120,
+    h: 60,
     blocksMovement: true,
     blocksProjectiles: true,
     blocksBossSight: true,
@@ -246,29 +291,25 @@ export const STATIC_OBSTACLES: StaticObstacle[] = [
 
 export function createInitialProps(): MovableProp[] {
   return [
-    { id: 'plant_1', kind: 'plant', x: 102, y: 66, radius: 11, knocked: false, angle: 0 },
-    { id: 'plant_2', kind: 'plant', x: 244, y: 66, radius: 11, knocked: false, angle: 0 },
-    { id: 'plant_3', kind: 'plant', x: 158, y: 368, radius: 12, knocked: false, angle: 0 },
-    { id: 'plant_4', kind: 'plant', x: 24, y: 458, radius: 11, knocked: false, angle: 0 },
-    { id: 'chair_1', kind: 'chair', x: 44, y: 278, radius: 10, knocked: false, angle: 0 },
-    { id: 'chair_2', kind: 'chair', x: 44, y: 382, radius: 10, knocked: false, angle: 0 },
-    { id: 'chair_3', kind: 'chair', x: 224, y: 484, radius: 10, knocked: false, angle: 0 },
-    { id: 'stack_1', kind: 'paper_stack', x: 218, y: 392, radius: 9, knocked: false, angle: 0 },
+    { id: 'chair_1', kind: 'chair', x: 118, y: 214, radius: 10, knocked: false, angle: 0 },
+    { id: 'chair_2', kind: 'chair', x: 234, y: 268, radius: 10, knocked: false, angle: 0 },
+    { id: 'plant_1', kind: 'plant', x: 108, y: 344, radius: 11, knocked: false, angle: 0 },
+    { id: 'stack_1', kind: 'paper_stack', x: 158, y: 418, radius: 9, knocked: false, angle: 0 },
   ];
 }
 
 export const BLUE_SPAWNS: Vec2[] = [
-  { x: 140, y: 84 },
-  { x: 205, y: 84 },
-  { x: 298, y: 112 },
-  { x: 112, y: 214 },
+  { x: 112, y: 102 },
+  { x: 180, y: 102 },
+  { x: 246, y: 102 },
+  { x: 306, y: 108 },
 ];
 
 export const ORANGE_SPAWNS: Vec2[] = [
-  { x: 86, y: 454 },
-  { x: 132, y: 492 },
-  { x: 312, y: 444 },
-  { x: 246, y: 386 },
+  { x: 112, y: 454 },
+  { x: 112, y: 396 },
+  { x: 148, y: 498 },
+  { x: 224, y: 422 },
 ];
 
 export function clamp(val: number, min: number, max: number): number {
