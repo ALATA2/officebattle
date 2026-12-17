@@ -110,84 +110,123 @@
 
       <!-- GAME SCREEN -->
       <section id="screen-game" class="screen">
-        <!-- Top HUD -->
+        <!-- Top 16-bit Arcade HUD -->
         <header class="game-hud">
-          <div class="hud-scores">
-            <div class="score-pill blue">
-              <span class="team-dot"></span>
-              <span>BLU</span>
-              <strong id="hud-score-blue">0</strong>
+          <div class="hud-brand-row">
+            <div class="hud-brand-left">
+              <button id="btn-mute-sfx" class="arcade-icon-btn" title="Audio">🔊</button>
+              <button id="btn-open-phone" class="arcade-icon-btn" title="Telefono Toilette">
+                📱<span id="phone-badge" class="badge hidden">!</span>
+              </button>
             </div>
-            <div class="turn-pill">
-              <div id="hud-turn">T 1/8</div>
-              <div id="hud-timer" class="timer-num">12s</div>
+            <div class="hud-mini-logo">
+              <span class="logo-top">OFFICE</span>
+              <span class="logo-bot">BATTLE</span>
             </div>
-            <div class="score-pill orange">
-              <strong id="hud-score-orange">0</strong>
-              <span>ARA</span>
-              <span class="team-dot"></span>
-            </div>
-          </div>
-          <div class="hud-meta">
-            <div id="hud-wind" class="meta-chip wind-chip">💨 AC Est →</div>
-            <div class="meta-right">
-              <button id="btn-open-phone" class="icon-btn" title="Telefono Toilette">📱<span id="phone-badge" class="badge hidden">!</span></button>
-              <button id="btn-mute-chat" class="icon-btn" title="Silenzia chat WC">💬</button>
-              <button id="btn-mute-sfx" class="icon-btn" title="Audio">🔊</button>
-              <span id="hud-room-code" class="meta-chip code-chip">-----</span>
+            <div class="hud-brand-right">
+              <button id="btn-mute-chat" class="arcade-icon-btn" title="Silenzia chat WC">💬</button>
+              <span id="hud-room-code" class="room-tag">LOCAL</span>
             </div>
           </div>
+
+          <div class="hud-teams-bar">
+            <div class="team-pill blue">
+              <span class="team-score-big" id="hud-score-blue">0</span>
+              <div class="team-portraits" id="portraits-blue"></div>
+            </div>
+            <div class="turn-burst">
+              <span class="turn-lbl">TURNO</span>
+              <strong id="hud-turn">1/8</strong>
+            </div>
+            <div class="team-pill red">
+              <div class="team-portraits" id="portraits-orange"></div>
+              <span class="team-score-big" id="hud-score-orange">0</span>
+            </div>
+          </div>
+
+          <div class="hud-sub-bar">
+            <div class="clock-pill">
+              <span>⏱</span>
+              <strong id="hud-timer">00:12</strong>
+            </div>
+            <div id="game-banner" class="boss-pill calm">
+              🎯 Tocca: muovi • Trascina: mira
+            </div>
+            <div id="hud-wind" class="wind-pill">💨 →</div>
+          </div>
+
           <div class="timer-bar-wrap">
             <div id="timer-bar-fill" class="timer-bar-fill"></div>
           </div>
         </header>
 
-        <!-- Dynamic Alert Banner -->
-        <div id="game-banner" class="game-banner hidden"></div>
-
         <!-- Coffee Pact Contextual Bar -->
         <div id="coffee-bar" class="coffee-bar hidden"></div>
 
-        <!-- Arena Canvas -->
+        <!-- Full-Width Arena Canvas -->
         <main class="arena-wrap">
           <canvas id="game-canvas" width="360" height="540"></canvas>
-          <div id="gesture-hint" class="gesture-hint">Tocca: muovi • Trascina: mira</div>
+          <div id="gesture-hint" class="gesture-hint hidden"></div>
         </main>
 
-        <!-- Bottom Action Bar -->
+        <!-- Bottom 16-bit Arcade Control Dock -->
         <footer class="controls-bar">
-          <div class="weapons-row" id="weapons-row">
-            <button class="weapon-btn active" data-weapon="paper">
-              <span class="w-icon">🧻</span>
-              <span class="w-name">Carta</span>
-              <span class="w-ammo" id="ammo-paper">∞</span>
-            </button>
-            <button class="weapon-btn" data-weapon="rubber_band">
-              <span class="w-icon">➰</span>
-              <span class="w-name">Elastico</span>
-              <span class="w-ammo" id="ammo-rubber_band">∞</span>
-            </button>
-            <button class="weapon-btn" data-weapon="stapler">
-              <span class="w-icon">📎</span>
-              <span class="w-name">Cucitrice</span>
-              <span class="w-ammo" id="ammo-stapler">2</span>
-            </button>
-            <button class="weapon-btn" data-weapon="coffee">
-              <span class="w-icon">☕</span>
-              <span class="w-name">Caffè</span>
-              <span class="w-ammo" id="ammo-coffee">2</span>
-            </button>
+          <div class="dock-left">
+            <div class="dpad" aria-label="Movimento">
+              <button class="dpad-btn up" data-dir="up" type="button">▲</button>
+              <button class="dpad-btn left" data-dir="left" type="button">◀</button>
+              <span class="dpad-center"></span>
+              <button class="dpad-btn right" data-dir="right" type="button">▶</button>
+              <button class="dpad-btn down" data-dir="down" type="button">▼</button>
+            </div>
           </div>
 
-          <div class="actions-row">
-            <button id="btn-pretend" class="btn btn-warn btn-act">
-              💻 Fingi di<br />lavorare
-            </button>
-            <button id="btn-launch" class="btn btn-launch">
-              LANCIA!
-            </button>
-            <button id="btn-toilet" class="btn btn-info btn-act">
-              🚽 Vai in<br />Toilette
+          <div class="dock-center">
+            <div class="dock-top-strip">
+              <div class="power-box">
+                <span class="power-lbl">POTENZA</span>
+                <div class="power-bars" id="power-bars">
+                  <span class="pbar on g"></span>
+                  <span class="pbar on g"></span>
+                  <span class="pbar on y"></span>
+                  <span class="pbar on o"></span>
+                  <span class="pbar r"></span>
+                </div>
+              </div>
+              <div class="weapons-row" id="weapons-row">
+                <button class="weapon-btn active" data-weapon="paper" title="Palla di Carta">
+                  <svg class="w-svg" viewBox="0 0 24 24"><path fill="#f8fafc" stroke="#1e293b" stroke-width="2" d="M6 5l5-2 6 2 3 6-2 7-7 3-6-3-2-7z"/><path fill="none" stroke="#94a3b8" stroke-width="1.5" d="M8 9l4 2 4-3M9 15l4-2 3 2"/></svg>
+                  <span class="w-ammo" id="ammo-paper">∞</span>
+                </button>
+                <button class="weapon-btn" data-weapon="rubber_band" title="Elastico">
+                  <svg class="w-svg" viewBox="0 0 24 24"><ellipse cx="12" cy="12" rx="8" ry="5" fill="none" stroke="#1e293b" stroke-width="4.5"/><ellipse cx="12" cy="12" rx="8" ry="5" fill="none" stroke="#facc15" stroke-width="2.5"/><ellipse cx="12" cy="13" rx="6" ry="3" fill="none" stroke="#eab308" stroke-width="1.5"/></svg>
+                  <span class="w-ammo" id="ammo-rubber_band">∞</span>
+                </button>
+                <button class="weapon-btn" data-weapon="stapler" title="Cucitrice">
+                  <svg class="w-svg" viewBox="0 0 24 24"><path fill="#ef4444" stroke="#1e293b" stroke-width="2" d="M4 13l11-6 5 3-10 6z"/><rect x="4" y="14" width="16" height="4" rx="1" fill="#cbd5e1" stroke="#1e293b" stroke-width="1.8"/></svg>
+                  <span class="w-ammo" id="ammo-stapler">2</span>
+                </button>
+                <button class="weapon-btn" data-weapon="coffee" title="Caffè Bollente">
+                  <svg class="w-svg" viewBox="0 0 24 24"><path fill="#f8fafc" stroke="#1e293b" stroke-width="2" d="M7 7h10l-1.5 13h-7z"/><rect x="6" y="4" width="12" height="3.5" rx="1" fill="#e2e8f0" stroke="#1e293b" stroke-width="1.8"/><rect x="7.5" y="11" width="9" height="5" fill="#b45309"/></svg>
+                  <span class="w-ammo" id="ammo-coffee">2</span>
+                </button>
+              </div>
+            </div>
+
+            <div class="dock-bot-strip">
+              <button id="btn-pretend" class="btn-dock-blue">
+                💻 FINGI DI LAVORARE
+              </button>
+              <button id="btn-toilet" class="btn-dock-wc" title="Vai in Toilette">
+                🚽 WC
+              </button>
+            </div>
+          </div>
+
+          <div class="dock-right">
+            <button id="btn-launch" class="btn-launch-arcade">
+              <span class="launch-plane">➤</span>
+              <span class="launch-txt">LANCIA!</span>
             </button>
           </div>
         </footer>

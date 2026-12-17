@@ -108,7 +108,7 @@ export class LocalRoomEngine {
       return { active: false, startX: 0, startY: 0, endX: 0, endY: 0, visionRange: 175, visionHalfAngle: 0.62, warningText: '' };
     }
     const leftToRight = turn % 2 === 0;
-    const corridorY = turn === 5 ? 326 : 216;
+    const corridorY = turn === 5 ? 216 : 92;
     return {
       active: true,
       startX: leftToRight ? 28 : ARENA_W - 28,

@@ -1,7 +1,7 @@
 import type { MovableProp, StaticObstacle, Vec2, WeaponId, WeaponSpec, ZoneRect } from './types.js';
 
 export const APP_NAME = 'Office Battle';
-export const APP_VERSION = '0005';
+export const APP_VERSION = '0006';
 
 export const ARENA_W = 360;
 export const ARENA_H = 540;
@@ -15,14 +15,14 @@ export const DEFAULT_MAX_TURNS = 8;
 export const MIN_PLAYERS = 2;
 export const MAX_PLAYERS = 8;
 
-export const TOILET_ZONE: ZoneRect = { x: 14, y: 14, w: 66, h: 58 };
-export const TOILET_SPOT: Vec2 = { x: 46, y: 44 };
+export const TOILET_ZONE: ZoneRect = { x: 10, y: 42, w: 66, h: 96 };
+export const TOILET_SPOT: Vec2 = { x: 42, y: 102 };
 
-export const COFFEE_ZONE: ZoneRect = { x: 14, y: 230, w: 72, h: 80 };
-export const COFFEE_INTERACT_CENTER: Vec2 = { x: 54, y: 270 };
-export const COFFEE_INTERACT_RADIUS = 48;
+export const COFFEE_ZONE: ZoneRect = { x: 266, y: 158, w: 84, h: 92 };
+export const COFFEE_INTERACT_CENTER: Vec2 = { x: 306, y: 212 };
+export const COFFEE_INTERACT_RADIUS = 56;
 
-export const AC_POSITION: Vec2 = { x: 344, y: 34 };
+export const AC_POSITION: Vec2 = { x: 332, y: 22 };
 
 export const WEAPONS: Record<WeaponId, WeaponSpec> = {
   paper: {
@@ -99,189 +99,145 @@ export const WEAPONS: Record<WeaponId, WeaponSpec> = {
 export const WEAPON_ORDER: WeaponId[] = ['paper', 'rubber_band', 'stapler', 'coffee'];
 
 export const STATIC_OBSTACLES: StaticObstacle[] = [
-  // Toilet partition walls (open on right side at y: 42..70)
+  // Toilet room walls (top-left, open doorway on bottom-left/right)
+  {
+    id: 'wc_wall_right',
+    kind: 'toilet_wall',
+    x: 74,
+    y: 40,
+    w: 8,
+    h: 100,
+    blocksMovement: true,
+    blocksProjectiles: true,
+    blocksBossSight: true,
+  },
   {
     id: 'wc_wall_bottom',
     kind: 'toilet_wall',
-    x: 12,
-    y: 72,
-    w: 68,
+    x: 34,
+    y: 136,
+    w: 48,
     h: 8,
     blocksMovement: true,
     blocksProjectiles: true,
     blocksBossSight: true,
   },
-  {
-    id: 'wc_wall_right_top',
-    kind: 'toilet_wall',
-    x: 78,
-    y: 12,
-    w: 8,
-    h: 32,
-    blocksMovement: true,
-    blocksProjectiles: true,
-    blocksBossSight: true,
-  },
-  // Upper-right meeting room table
+  // Upper-center Glass Meeting Room (RIUNIONE)
   {
     id: 'meeting_table',
     kind: 'meeting_table',
-    x: 248,
-    y: 120,
-    w: 88,
-    h: 44,
+    x: 98,
+    y: 122,
+    w: 136,
+    h: 72,
     blocksMovement: true,
     blocksProjectiles: true,
     blocksBossSight: true,
-    label: 'RIUNIONI',
+    label: 'RIUNIONE',
   },
-  // Upper-left desk + divider
-  {
-    id: 'desk_ul',
-    kind: 'desk',
-    x: 56,
-    y: 148,
-    w: 68,
-    h: 28,
-    blocksMovement: true,
-    blocksProjectiles: true,
-    blocksBossSight: true,
-  },
-  {
-    id: 'divider_mid_top',
-    kind: 'divider',
-    x: 158,
-    y: 174,
-    w: 44,
-    h: 12,
-    blocksMovement: true,
-    blocksProjectiles: true,
-    blocksBossSight: true,
-  },
-  // Enclosed Coffee Room (Sala Caffè) walls with doorway on right (y: 250..290)
+  // Enclosed Coffee Room (SALA CAFFÈ - middle-right, doorway on bottom)
   {
     id: 'coffee_wall_top',
     kind: 'wall',
-    x: 12,
-    y: 222,
-    w: 82,
+    x: 262,
+    y: 152,
+    w: 88,
     h: 8,
     blocksMovement: true,
     blocksProjectiles: true,
     blocksBossSight: true,
   },
   {
-    id: 'coffee_wall_bottom',
+    id: 'coffee_wall_left',
     kind: 'wall',
-    x: 12,
-    y: 310,
-    w: 82,
-    h: 8,
-    blocksMovement: true,
-    blocksProjectiles: true,
-    blocksBossSight: true,
-  },
-  {
-    id: 'coffee_wall_right_top',
-    kind: 'wall',
-    x: 86,
-    y: 222,
+    x: 262,
+    y: 152,
     w: 8,
-    h: 28,
+    h: 58,
     blocksMovement: true,
     blocksProjectiles: true,
     blocksBossSight: true,
   },
-  {
-    id: 'coffee_wall_right_bottom',
-    kind: 'wall',
-    x: 86,
-    y: 290,
-    w: 8,
-    h: 28,
-    blocksMovement: true,
-    blocksProjectiles: true,
-    blocksBossSight: true,
-  },
-  // Coffee machine inside the Sala Caffè
   {
     id: 'coffee_machine',
     kind: 'coffee_machine',
-    x: 14,
-    y: 250,
-    w: 24,
-    h: 40,
+    x: 270,
+    y: 160,
+    w: 78,
+    h: 34,
     blocksMovement: true,
     blocksProjectiles: true,
     blocksBossSight: true,
     label: 'CAFFÈ',
   },
-  // Central twin cubicle desks (great cover for boss & bounces)
+  // Left office desks & printer
   {
-    id: 'desk_center_left',
+    id: 'desk_ml',
     kind: 'desk',
-    x: 124,
-    y: 256,
-    w: 54,
-    h: 28,
+    x: 12,
+    y: 232,
+    w: 64,
+    h: 34,
     blocksMovement: true,
     blocksProjectiles: true,
     blocksBossSight: true,
   },
-  {
-    id: 'desk_center_right',
-    kind: 'desk',
-    x: 202,
-    y: 256,
-    w: 54,
-    h: 28,
-    blocksMovement: true,
-    blocksProjectiles: true,
-    blocksBossSight: true,
-  },
-  // Printer on middle-right
   {
     id: 'printer',
     kind: 'printer',
-    x: 300,
-    y: 248,
-    w: 42,
-    h: 44,
+    x: 78,
+    y: 244,
+    w: 32,
+    h: 46,
     blocksMovement: true,
     blocksProjectiles: true,
     blocksBossSight: true,
-    label: 'STAMP.',
+    label: 'PRNT',
   },
-  // Lower divider & desks
+  // Center cubicle
   {
-    id: 'divider_mid_bot',
-    kind: 'divider',
-    x: 158,
-    y: 354,
-    w: 44,
-    h: 12,
+    id: 'desk_center',
+    kind: 'desk',
+    x: 140,
+    y: 256,
+    w: 88,
+    h: 42,
     blocksMovement: true,
     blocksProjectiles: true,
     blocksBossSight: true,
   },
+  // Lower-left desk
   {
     id: 'desk_bl',
     kind: 'desk',
-    x: 42,
-    y: 368,
-    w: 72,
-    h: 28,
+    x: 12,
+    y: 334,
+    w: 62,
+    h: 34,
     blocksMovement: true,
     blocksProjectiles: true,
     blocksBossSight: true,
   },
+  // Lower-right cubicle
   {
     id: 'desk_br',
     kind: 'desk',
-    x: 244,
-    y: 368,
-    w: 72,
-    h: 28,
+    x: 264,
+    y: 318,
+    w: 84,
+    h: 46,
+    blocksMovement: true,
+    blocksProjectiles: true,
+    blocksBossSight: true,
+  },
+  // Bottom-center executive desk
+  {
+    id: 'desk_bottom',
+    kind: 'desk',
+    x: 166,
+    y: 424,
+    w: 118,
+    h: 44,
     blocksMovement: true,
     blocksProjectiles: true,
     blocksBossSight: true,
@@ -290,29 +246,29 @@ export const STATIC_OBSTACLES: StaticObstacle[] = [
 
 export function createInitialProps(): MovableProp[] {
   return [
-    { id: 'chair_1', kind: 'chair', x: 92, y: 194, radius: 10, knocked: false, angle: 0 },
-    { id: 'chair_2', kind: 'chair', x: 282, y: 182, radius: 10, knocked: false, angle: 0 },
-    { id: 'chair_3', kind: 'chair', x: 140, y: 304, radius: 10, knocked: false, angle: 0 },
-    { id: 'chair_4', kind: 'chair', x: 224, y: 304, radius: 10, knocked: false, angle: 0 },
-    { id: 'plant_1', kind: 'plant', x: 178, y: 126, radius: 11, knocked: false, angle: 0 },
-    { id: 'plant_2', kind: 'plant', x: 178, y: 410, radius: 11, knocked: false, angle: 0 },
-    { id: 'plant_3', kind: 'plant', x: 326, y: 324, radius: 11, knocked: false, angle: 0 },
-    { id: 'stack_1', kind: 'paper_stack', x: 274, y: 270, radius: 9, knocked: false, angle: 0 },
+    { id: 'plant_1', kind: 'plant', x: 102, y: 66, radius: 11, knocked: false, angle: 0 },
+    { id: 'plant_2', kind: 'plant', x: 244, y: 66, radius: 11, knocked: false, angle: 0 },
+    { id: 'plant_3', kind: 'plant', x: 158, y: 368, radius: 12, knocked: false, angle: 0 },
+    { id: 'plant_4', kind: 'plant', x: 24, y: 458, radius: 11, knocked: false, angle: 0 },
+    { id: 'chair_1', kind: 'chair', x: 44, y: 278, radius: 10, knocked: false, angle: 0 },
+    { id: 'chair_2', kind: 'chair', x: 44, y: 382, radius: 10, knocked: false, angle: 0 },
+    { id: 'chair_3', kind: 'chair', x: 224, y: 484, radius: 10, knocked: false, angle: 0 },
+    { id: 'stack_1', kind: 'paper_stack', x: 218, y: 392, radius: 9, knocked: false, angle: 0 },
   ];
 }
 
 export const BLUE_SPAWNS: Vec2[] = [
-  { x: 125, y: 62 },
-  { x: 185, y: 54 },
-  { x: 245, y: 62 },
-  { x: 298, y: 74 },
+  { x: 140, y: 84 },
+  { x: 205, y: 84 },
+  { x: 298, y: 112 },
+  { x: 112, y: 214 },
 ];
 
 export const ORANGE_SPAWNS: Vec2[] = [
-  { x: 72, y: 472 },
-  { x: 145, y: 482 },
-  { x: 215, y: 482 },
-  { x: 288, y: 472 },
+  { x: 86, y: 454 },
+  { x: 132, y: 492 },
+  { x: 312, y: 444 },
+  { x: 246, y: 386 },
 ];
 
 export function clamp(val: number, min: number, max: number): number {

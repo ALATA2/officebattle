@@ -140,7 +140,7 @@ export class RoomManager {
       };
     }
     const leftToRight = turn % 2 === 0;
-    const corridorY = turn === 5 ? 326 : 216;
+    const corridorY = turn === 5 ? 216 : 92;
     return {
       active: true,
       startX: leftToRight ? 28 : ARENA_W - 28,

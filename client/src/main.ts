@@ -58,6 +58,9 @@ const lobbyError = document.getElementById('lobby-error')!;
 
 const hudScoreBlue = document.getElementById('hud-score-blue')!;
 const hudScoreOrange = document.getElementById('hud-score-orange')!;
+const portraitsBlue = document.getElementById('portraits-blue')!;
+const portraitsOrange = document.getElementById('portraits-orange')!;
+const powerBarsEl = document.getElementById('power-bars')!;
 const hudTurn = document.getElementById('hud-turn')!;
 const hudTimer = document.getElementById('hud-timer')!;
 const hudWind = document.getElementById('hud-wind')!;
@@ -200,24 +203,49 @@ function syncUI() {
   showScreen('game');
   hudScoreBlue.textContent = String(state.scores.blue);
   hudScoreOrange.textContent = String(state.scores.orange);
-  hudTurn.textContent = `T ${state.turn}/${state.maxTurns}`;
-  hudWind.textContent = `💨 ${state.wind.label}`;
+  hudTurn.textContent = `${state.turn}/${state.maxTurns}`;
+  hudWind.textContent = `💨 ${state.wind.label.replace('AC ', '')}`;
   hudRoomCode.textContent = state.code;
 
-  // Dynamic banner (Boss / Truce / Turn summary)
-  gameBanner.classList.remove('hidden', 'truce', 'summary');
+  // Render mini team portraits in top arcade bar
+  const avatarIcons = ['🧑‍💻', '👩', '🧔', '🤓', '👨', '👩‍💻', '🧑', '👩‍🦰'];
+  portraitsBlue.innerHTML = state.players
+    .filter((p) => p.team === 'blue')
+    .slice(0, 3)
+    .map((p) => `<span class="portrait-chip" title="${escapeHtml(p.name)}">${avatarIcons[p.avatarIndex % avatarIcons.length]}</span>`)
+    .join('');
+  portraitsOrange.innerHTML = state.players
+    .filter((p) => p.team === 'orange')
+    .slice(0, 3)
+    .map((p) => `<span class="portrait-chip" title="${escapeHtml(p.name)}">${avatarIcons[p.avatarIndex % avatarIcons.length]}</span>`)
+    .join('');
+
+  // Dynamic status / boss pill
+  gameBanner.classList.remove('calm', 'truce');
   if (state.phase === 'planning' && state.bossPlan.active) {
-    gameBanner.textContent = `👔 ${state.bossPlan.warningText}`;
+    gameBanner.textContent = `👔 PASSA IL CAPO!`;
   } else if (me && me.trucePartnerId && me.truceTurnsLeft > 0) {
     const partner = state.players.find((p) => p.id === me.trucePartnerId);
     gameBanner.classList.add('truce');
-    gameBanner.textContent = `☕ TREGUA ATTIVA con ${partner?.name ?? '?'}! (+18% velocità, immuni tra voi)`;
+    gameBanner.textContent = `🤝 TREGUA con ${partner?.name ?? '?'}`;
   } else if (state.phase === 'resolving' && state.lastResolution?.summaryLines.length) {
-    gameBanner.classList.add('summary');
+    gameBanner.classList.add('calm');
     gameBanner.textContent = state.lastResolution.summaryLines[0];
   } else {
-    gameBanner.classList.add('hidden');
+    gameBanner.classList.add('calm');
+    gameBanner.textContent =
+      draft.mode === 'toilet'
+        ? '🚽 Pausa WC: apri 📱!'
+        : draft.mode === 'pretend_work'
+          ? '💻 Fingi di lavorare: sicuro!'
+          : '🎯 Tocca: muovi • Trascina: mira';
   }
+
+  // Update POTENZA 5-bar meter
+  const activeBars = Math.max(1, Math.min(5, Math.round(draft.aimPower * 5)));
+  powerBarsEl.querySelectorAll('.pbar').forEach((bar, idx) => {
+    bar.classList.toggle('on', idx < activeBars);
+  });
 
   // Coffee Pact Contextual Bar
   renderCoffeeBar(state, me);
@@ -242,20 +270,21 @@ function syncUI() {
     btnToilet.disabled = state.phase !== 'planning';
 
     btnLaunch.disabled = state.phase !== 'planning';
+    const launchTxt = btnLaunch.querySelector('.launch-txt');
     if (state.phase === 'resolving') {
-      btnLaunch.textContent = 'AZIONE...';
+      if (launchTxt) launchTxt.textContent = 'AZIONE...';
       btnLaunch.classList.remove('ready');
     } else if (me.ready) {
-      btnLaunch.textContent = 'PRONTO ✓';
+      if (launchTxt) launchTxt.textContent = 'PRONTO ✓';
       btnLaunch.classList.add('ready');
     } else if (draft.mode === 'pretend_work') {
-      btnLaunch.textContent = 'CONFERMA 💻';
+      if (launchTxt) launchTxt.textContent = 'LAVORA!';
       btnLaunch.classList.remove('ready');
     } else if (draft.mode === 'toilet') {
-      btnLaunch.textContent = 'VAI IN WC 🚽';
+      if (launchTxt) launchTxt.textContent = 'IN WC!';
       btnLaunch.classList.remove('ready');
     } else {
-      btnLaunch.textContent = 'LANCIA!';
+      if (launchTxt) launchTxt.textContent = 'LANCIA!';
       btnLaunch.classList.remove('ready');
     }
 
@@ -580,6 +609,10 @@ canvas.addEventListener('pointermove', (ev) => {
     if (d > 4) {
       draft.aimAngle = Math.atan2(dy, dx);
       draft.aimPower = clamp(d / 140, 0.25, 1.0);
+      const activeBars = Math.max(1, Math.min(5, Math.round(draft.aimPower * 5)));
+      powerBarsEl.querySelectorAll('.pbar').forEach((bar, idx) => {
+        bar.classList.toggle('on', idx < activeBars);
+      });
     }
   }
 });
@@ -695,6 +728,24 @@ btnRematch.addEventListener('click', async () => {
 btnBackHome.addEventListener('click', () => {
   net.clearSavedRoom();
   window.location.href = window.location.pathname;
+});
+
+document.querySelectorAll<HTMLButtonElement>('.dpad-btn').forEach((btn) => {
+  btn.addEventListener('click', () => {
+    if (!currentState || currentState.phase !== 'planning') return;
+    const me = getMe();
+    if (!me || me.ko) return;
+    const step = 22;
+    const dir = btn.dataset.dir;
+    const desired = { x: draft.moveTo.x, y: draft.moveTo.y };
+    if (dir === 'up') desired.y -= step;
+    if (dir === 'down') desired.y += step;
+    if (dir === 'left') desired.x -= step;
+    if (dir === 'right') desired.x += step;
+    if (draft.mode === 'toilet') draft.mode = 'throw';
+    draft.moveTo = sanitizeLocalMove(me, desired);
+    syncUI();
+  });
 });
 
 document.querySelectorAll<HTMLButtonElement>('.weapon-btn').forEach((btn) => {
@@ -813,7 +864,7 @@ function loop(now: number) {
     const remMs = Math.max(0, currentState.phaseEndsAt - estServerNow);
     if (currentState.phase === 'planning') {
       const secs = Math.ceil(remMs / 1000);
-      hudTimer.textContent = `${secs}s`;
+      hudTimer.textContent = `00:${String(secs).padStart(2, '0')}`;
       const pct = clamp((remMs / (PLANNING_SECONDS * 1000)) * 100, 0, 100);
       timerBarFill.style.width = `${pct}%`;
       timerBarFill.style.background =
