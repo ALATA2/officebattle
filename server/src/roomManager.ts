@@ -22,6 +22,7 @@ import {
   isPositionWalkable,
   sanitizeMoveTarget,
   simulateTurn,
+  type AvatarConfig,
   type BossPlan,
   type CoffeePactProposal,
   type CoffeePuddle,
@@ -194,7 +195,7 @@ export class RoomManager {
     }
   }
 
-  public createRoom(socket: Socket, name: string, maxTurns?: number, existingToken?: string) {
+  public createRoom(socket: Socket, name: string, maxTurns?: number, existingToken?: string, avatar?: AvatarConfig) {
     const cleanName = name.trim().slice(0, 16) || 'Collega';
     const code = this.generateCode();
     const turns = clamp(Math.round(maxTurns ?? DEFAULT_MAX_TURNS), 4, 15);
@@ -207,6 +208,7 @@ export class RoomManager {
       name: cleanName,
       team: 'blue',
       avatarIndex: 0,
+      avatar,
       connected: true,
       isHost: true,
       isBot: false,
@@ -263,7 +265,7 @@ export class RoomManager {
     };
   }
 
-  public joinRoom(socket: Socket, rawCode: string, name: string, existingToken?: string) {
+  public joinRoom(socket: Socket, rawCode: string, name: string, existingToken?: string, avatar?: AvatarConfig) {
     const code = rawCode.trim().toUpperCase();
     const room = this.rooms.get(code);
     if (!room) {
@@ -276,6 +278,7 @@ export class RoomManager {
       const existingPlayer = room.players.find((p) => p.id === existingPlayerId);
       if (existingPlayer) {
         existingPlayer.connected = true;
+        if (avatar) existingPlayer.avatar = avatar;
         room.socketByPlayerId.set(existingPlayerId, socket.id);
         this.socketToRoom.set(socket.id, { code, playerId: existingPlayerId });
         socket.join(code);
@@ -310,6 +313,7 @@ export class RoomManager {
       name: cleanName,
       team,
       avatarIndex: room.players.length % 8,
+      avatar,
       connected: true,
       isHost: false,
       isBot: false,

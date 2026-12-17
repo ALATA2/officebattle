@@ -21,6 +21,7 @@ import {
   type WeaponId,
   type WindState,
 } from '@office-mayhem/shared';
+import { spriteLib } from './avatarSprites';
 
 export interface FloatingText {
   x: number;
@@ -55,9 +56,6 @@ export class OfficeRenderer {
   private ctx: CanvasRenderingContext2D;
   private bgImg: HTMLImageElement;
   private bgLoaded = false;
-  private blueSprites: HTMLImageElement[] = [];
-  private redSprites: HTMLImageElement[] = [];
-  private bossSprite: HTMLImageElement;
   public floatingTexts: FloatingText[] = [];
   public particles: Particle[] = [];
   public shakeUntil = 0;
@@ -75,19 +73,6 @@ export class OfficeRenderer {
       this.bgLoaded = true;
     };
     this.bgImg.src = './assets/office-bg.jpg';
-
-    for (let i = 0; i < 4; i++) {
-      const img = new Image();
-      img.src = `./assets/sprites/blue_${i}.png`;
-      this.blueSprites.push(img);
-    }
-    for (let i = 0; i < 3; i++) {
-      const img = new Image();
-      img.src = `./assets/sprites/red_${i}.png`;
-      this.redSprites.push(img);
-    }
-    this.bossSprite = new Image();
-    this.bossSprite.src = './assets/sprites/boss.png';
   }
 
   public addFloatingText(x: number, y: number, text: string, color: string) {
@@ -606,10 +591,8 @@ export class OfficeRenderer {
     ctx.ellipse(0, 15, 13, 5.5, 0, 0, Math.PI * 2);
     ctx.fill();
 
-    // Draw real 16-bit PNG character sprite!
-    const sprite = isBlue
-      ? this.blueSprites[p.avatarIndex % this.blueSprites.length]
-      : this.redSprites[p.avatarIndex % this.redSprites.length];
+    // Draw real 16-bit customized character sprite!
+    const sprite = spriteLib.getSpriteCanvas(p.team, p.avatarIndex, p.avatar);
     const facingLeft = isMe && Math.cos(draft.aimAngle) < -0.15;
 
     ctx.save();
@@ -618,11 +601,14 @@ export class OfficeRenderer {
     if (ko) ctx.globalAlpha = 0.65;
     if (facingLeft) ctx.scale(-1, 1);
 
-    if (sprite && sprite.complete && sprite.naturalWidth > 0) {
+    if (sprite) {
+      const sw = sprite instanceof HTMLImageElement ? sprite.naturalWidth : sprite.width;
+      const sh = sprite instanceof HTMLImageElement ? sprite.naturalHeight : sprite.height;
       const targetH = 44;
-      const targetW = (sprite.naturalWidth / sprite.naturalHeight) * targetH;
+      const targetW = (sw / sh) * targetH;
       ctx.imageSmoothingEnabled = true;
       ctx.drawImage(sprite, -targetW / 2, -targetH + 16, targetW, targetH);
+      spriteLib.drawAccessory(ctx, p.avatar?.accessory, 0, -targetH + 16, targetH);
     } else {
       ctx.fillStyle = isBlue ? '#3b82f6' : '#ef4444';
       ctx.beginPath();
@@ -807,11 +793,11 @@ export class OfficeRenderer {
     ctx.save();
     // boss.png faces left by default, so flip horizontally when walking right
     if (bossFacingRight) ctx.scale(-1, 1);
-    if (this.bossSprite && this.bossSprite.complete && this.bossSprite.naturalWidth > 0) {
+    if (spriteLib.bossImg && spriteLib.bossImg.complete && spriteLib.bossImg.naturalWidth > 0) {
       const targetH = 48;
-      const targetW = (this.bossSprite.naturalWidth / this.bossSprite.naturalHeight) * targetH;
+      const targetW = (spriteLib.bossImg.naturalWidth / spriteLib.bossImg.naturalHeight) * targetH;
       ctx.imageSmoothingEnabled = true;
-      ctx.drawImage(this.bossSprite, -targetW / 2, -targetH + 17, targetW, targetH);
+      ctx.drawImage(spriteLib.bossImg, -targetW / 2, -targetH + 17, targetW, targetH);
     }
     ctx.restore();
 

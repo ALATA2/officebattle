@@ -41,6 +41,13 @@
             />
           </div>
 
+          <div class="customizer-trigger-row">
+            <canvas id="home-avatar-mini" width="44" height="52"></canvas>
+            <button id="btn-open-customizer" type="button" class="btn btn-secondary btn-sm customizer-btn">
+              🎨 Personalizza personaggio (opzionale)
+            </button>
+          </div>
+
           <div class="home-actions">
             <div class="turns-row">
               <label for="select-turns">DURATA PARTITA</label>
@@ -312,6 +319,44 @@
                 <button id="btn-phone-mute-toggle" class="link-btn">Silenzia notifiche</button>
               </div>
             </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- OPTIONAL CHARACTER CUSTOMIZER MODAL -->
+      <div id="modal-customizer" class="modal hidden">
+        <div class="customizer-shell arcade-panel">
+          <div class="customizer-header">
+            <span>🎨 PERSONALIZZA</span>
+            <button id="btn-close-customizer" class="phone-close" type="button">✕</button>
+          </div>
+
+          <div class="customizer-preview-wrap">
+            <canvas id="customizer-preview" width="120" height="136"></canvas>
+          </div>
+
+          <div class="cust-section">
+            <div class="cust-label">GENERE &amp; STILE</div>
+            <div class="cust-gender-row">
+              <button id="btn-gender-male" type="button" class="cust-pill active">♂ Maschio</button>
+              <button id="btn-gender-female" type="button" class="cust-pill">♀ Femmina</button>
+              <button id="btn-style-next" type="button" class="cust-pill">Stile ▶</button>
+            </div>
+          </div>
+
+          <div class="cust-section">
+            <div class="cust-label">COLORE CAPELLI</div>
+            <div id="cust-hair-swatches" class="cust-swatches"></div>
+          </div>
+
+          <div class="cust-section">
+            <div class="cust-label">ACCESSORIO</div>
+            <div id="cust-accessories" class="cust-acc-grid"></div>
+          </div>
+
+          <div class="cust-footer">
+            <button id="btn-cust-random" type="button" class="btn btn-secondary btn-sm">🎲 Casuale</button>
+            <button id="btn-cust-done" type="button" class="btn btn-primary btn-sm">✓ FATTO</button>
           </div>
         </div>
       </div>

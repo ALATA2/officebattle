@@ -54,12 +54,12 @@ const rooms = new RoomManager(io);
 
 io.on('connection', (socket) => {
   socket.on('room:create', (payload: CreateRoomPayload, cb?: (res: unknown) => void) => {
-    const res = rooms.createRoom(socket, payload?.name ?? 'Collega', payload?.maxTurns, payload?.playerToken);
+    const res = rooms.createRoom(socket, payload?.name ?? 'Collega', payload?.maxTurns, payload?.playerToken, payload?.avatar);
     cb?.(res);
   });
 
   socket.on('room:join', (payload: JoinRoomPayload, cb?: (res: unknown) => void) => {
-    const res = rooms.joinRoom(socket, payload?.code ?? '', payload?.name ?? 'Collega', payload?.playerToken);
+    const res = rooms.joinRoom(socket, payload?.code ?? '', payload?.name ?? 'Collega', payload?.playerToken, payload?.avatar);
     cb?.(res);
   });
 

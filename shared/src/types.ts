@@ -81,11 +81,23 @@ export interface PlayerStats {
   pointsContributed: number;
 }
 
+export type AvatarGender = 'male' | 'female';
+export type HairColorId = 'default' | 'black' | 'brown' | 'blonde' | 'red' | 'blue' | 'pink' | 'silver';
+export type AccessoryId = 'none' | 'sunglasses' | 'cap' | 'crown' | 'headphones' | 'tie';
+
+export interface AvatarConfig {
+  gender: AvatarGender;
+  styleIndex: number; // 0..3 for male, 0..1 for female
+  hairColor: HairColorId;
+  accessory: AccessoryId;
+}
+
 export interface PlayerState {
   id: string;
   name: string;
   team: TeamId;
   avatarIndex: number;
+  avatar?: AvatarConfig;
   connected: boolean;
   isHost: boolean;
   isBot: boolean;
@@ -248,12 +260,14 @@ export interface JoinRoomPayload {
   code: string;
   name: string;
   playerToken?: string;
+  avatar?: AvatarConfig;
 }
 
 export interface CreateRoomPayload {
   name: string;
   maxTurns?: number;
   playerToken?: string;
+  avatar?: AvatarConfig;
 }
 
 export interface RoomJoinedResponse {

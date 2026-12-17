@@ -6,7 +6,6 @@ import {
   BASE_MOVE_RANGE,
   COFFEE_INTERACT_CENTER,
   COFFEE_INTERACT_RADIUS,
-  PLANNING_SECONDS,
   PLAYER_RADIUS,
   TRUCE_MOVE_BONUS,
   WEAPONS,
@@ -14,6 +13,9 @@ import {
   clamp,
   dist,
   isPositionWalkable,
+  type AccessoryId,
+  type AvatarConfig,
+  type HairColorId,
   type PlayerState,
   type ReplayFrame,
   type RoomStateSnapshot,
@@ -21,6 +23,7 @@ import {
   type Vec2,
   type WeaponId,
 } from '@office-mayhem/shared';
+import { ACCESSORIES, DEFAULT_AVATAR, HAIR_PALETTES, spriteLib } from './avatarSprites';
 import { GameNetwork } from './network';
 import { OfficeRenderer, type PlanningDraft } from './renderer';
 import { sound } from './sound';
@@ -99,12 +102,27 @@ const phoneQuota = document.getElementById('phone-quota')!;
 const btnPhoneMuteToggle = document.getElementById('btn-phone-mute-toggle')!;
 const toastEl = document.getElementById('toast')!;
 
+// Optional Character Customizer DOM
+const homeAvatarMini = document.getElementById('home-avatar-mini') as HTMLCanvasElement;
+const btnOpenCustomizer = document.getElementById('btn-open-customizer')!;
+const modalCustomizer = document.getElementById('modal-customizer')!;
+const btnCloseCustomizer = document.getElementById('btn-close-customizer')!;
+const customizerPreview = document.getElementById('customizer-preview') as HTMLCanvasElement;
+const btnGenderMale = document.getElementById('btn-gender-male')!;
+const btnGenderFemale = document.getElementById('btn-gender-female')!;
+const btnStyleNext = document.getElementById('btn-style-next')!;
+const custHairSwatches = document.getElementById('cust-hair-swatches')!;
+const custAccessories = document.getElementById('cust-accessories')!;
+const btnCustRandom = document.getElementById('btn-cust-random')!;
+const btnCustDone = document.getElementById('btn-cust-done')!;
+
+const myAvatar: AvatarConfig = { ...(net.getSavedAvatar() ?? DEFAULT_AVATAR) };
+
 const renderer = new OfficeRenderer(canvas);
 
 let currentState: RoomStateSnapshot | null = null;
 let lastTurnSeen = -1;
 let lastPhaseSeen = '';
-let serverClockOffsetMs = 0;
 
 // Replay playback state
 let replayStartedAt = 0;
@@ -216,18 +234,18 @@ function syncUI() {
   hudWind.textContent = `💨 ${state.wind.label.replace('AC ', '')}`;
   hudRoomCode.textContent = state.code;
 
-  // Render real 16-bit PNG portraits in top arcade bar
-  const getPortraitSrc = (avatarIdx: number, team: 'blue' | 'orange') =>
-    team === 'blue'
-      ? `./assets/sprites/portrait_blue_${avatarIdx % 4}.png`
-      : `./assets/sprites/portrait_red_${avatarIdx % 3}.png`;
+  // Render real 16-bit portraits (respecting custom gender/hair/style!) in top arcade bar
+  const getPortraitSrc = (p: PlayerState) => {
+    const baseKey = spriteLib.getBaseKey(p.team, p.avatarIndex, p.avatar);
+    return `./assets/sprites/portrait_${baseKey}.png`;
+  };
 
   portraitsBlue.innerHTML = state.players
     .filter((p) => p.team === 'blue')
     .slice(0, 3)
     .map(
       (p) =>
-        `<span class="portrait-chip" style="background:#bfdbfe" title="${escapeHtml(p.name)}"><img src="${getPortraitSrc(p.avatarIndex, 'blue')}" alt="" /></span>`
+        `<span class="portrait-chip" style="background:#bfdbfe" title="${escapeHtml(p.name)}"><img src="${getPortraitSrc(p)}" alt="" /></span>`
     )
     .join('');
   portraitsOrange.innerHTML = state.players
@@ -235,7 +253,7 @@ function syncUI() {
     .slice(0, 3)
     .map(
       (p) =>
-        `<span class="portrait-chip" style="background:#fecdd3" title="${escapeHtml(p.name)}"><img src="${getPortraitSrc(p.avatarIndex, 'orange')}" alt="" /></span>`
+        `<span class="portrait-chip" style="background:#fecdd3" title="${escapeHtml(p.name)}"><img src="${getPortraitSrc(p)}" alt="" /></span>`
     )
     .join('');
 
@@ -536,7 +554,6 @@ function escapeHtml(s: string): string {
 // NETWORK LISTENERS
 // ==========================================
 net.onState((state) => {
-  serverClockOffsetMs = state.serverNow - Date.now();
   const prevPhase = lastPhaseSeen;
   const prevTurn = lastTurnSeen;
   currentState = state;
@@ -676,7 +693,8 @@ btnCreate.addEventListener('click', async () => {
   }
   homeError.classList.add('hidden');
   btnCreate.disabled = true;
-  const res = await net.createRoom(name, Number(selectTurns.value));
+  net.saveAvatar(myAvatar);
+  const res = await net.createRoom(name, Number(selectTurns.value), myAvatar);
   btnCreate.disabled = false;
   if (!res.ok || !res.state) {
     homeError.textContent = res.error || 'Errore nella creazione della stanza.';
@@ -703,7 +721,8 @@ btnJoin.addEventListener('click', async () => {
   }
   homeError.classList.add('hidden');
   btnJoin.disabled = true;
-  const res = await net.joinRoom(code, name);
+  net.saveAvatar(myAvatar);
+  const res = await net.joinRoom(code, name, myAvatar);
   btnJoin.disabled = false;
   if (!res.ok || !res.state) {
     homeError.textContent = res.error || 'Impossibile entrare nella stanza.';
@@ -941,9 +960,102 @@ function loop(now: number) {
 // ==========================================
 // INITIALIZATION
 // ==========================================
+function drawAvatarPreview(targetCanvas: HTMLCanvasElement, targetH: number) {
+  const ctx = targetCanvas.getContext('2d');
+  if (!ctx) return;
+  ctx.clearRect(0, 0, targetCanvas.width, targetCanvas.height);
+  const spr = spriteLib.getSpriteCanvas('blue', 0, myAvatar);
+  if (!spr) return;
+  const sw = spr instanceof HTMLImageElement ? spr.naturalWidth : spr.width;
+  const sh = spr instanceof HTMLImageElement ? spr.naturalHeight : spr.height;
+  const drawW = (sw / sh) * targetH;
+  const cx = targetCanvas.width / 2;
+  const topY = (targetCanvas.height - targetH) / 2 + 4;
+  ctx.imageSmoothingEnabled = true;
+  ctx.drawImage(spr, cx - drawW / 2, topY, drawW, targetH);
+  spriteLib.drawAccessory(ctx, myAvatar.accessory, cx, topY, targetH);
+}
+
+function renderCustomizerUI() {
+  btnGenderMale.classList.toggle('active', myAvatar.gender === 'male');
+  btnGenderFemale.classList.toggle('active', myAvatar.gender === 'female');
+
+  custHairSwatches.innerHTML = '';
+  (Object.keys(HAIR_PALETTES) as HairColorId[]).forEach((hid) => {
+    const pal = HAIR_PALETTES[hid];
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = `swatch-btn ${myAvatar.hairColor === hid ? 'active' : ''}`;
+    b.style.background = pal.hex;
+    b.title = pal.label;
+    b.onclick = () => {
+      myAvatar.hairColor = hid;
+      net.saveAvatar(myAvatar);
+      renderCustomizerUI();
+    };
+    custHairSwatches.appendChild(b);
+  });
+
+  custAccessories.innerHTML = '';
+  for (const acc of ACCESSORIES) {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = `cust-pill ${myAvatar.accessory === acc.id ? 'active' : ''}`;
+    b.textContent = `${acc.icon} ${acc.label}`;
+    b.onclick = () => {
+      myAvatar.accessory = acc.id as AccessoryId;
+      net.saveAvatar(myAvatar);
+      renderCustomizerUI();
+    };
+    custAccessories.appendChild(b);
+  }
+
+  drawAvatarPreview(customizerPreview, 108);
+  drawAvatarPreview(homeAvatarMini, 42);
+}
+
+btnOpenCustomizer.addEventListener('click', () => {
+  modalCustomizer.classList.remove('hidden');
+  renderCustomizerUI();
+});
+btnCloseCustomizer.addEventListener('click', () => modalCustomizer.classList.add('hidden'));
+btnCustDone.addEventListener('click', () => {
+  net.saveAvatar(myAvatar);
+  modalCustomizer.classList.add('hidden');
+});
+btnGenderMale.addEventListener('click', () => {
+  myAvatar.gender = 'male';
+  myAvatar.styleIndex = 0;
+  net.saveAvatar(myAvatar);
+  renderCustomizerUI();
+});
+btnGenderFemale.addEventListener('click', () => {
+  myAvatar.gender = 'female';
+  myAvatar.styleIndex = 0;
+  net.saveAvatar(myAvatar);
+  renderCustomizerUI();
+});
+btnStyleNext.addEventListener('click', () => {
+  const count = myAvatar.gender === 'female' ? 2 : 4;
+  myAvatar.styleIndex = (myAvatar.styleIndex + 1) % count;
+  net.saveAvatar(myAvatar);
+  renderCustomizerUI();
+});
+btnCustRandom.addEventListener('click', () => {
+  const hairs = Object.keys(HAIR_PALETTES) as HairColorId[];
+  myAvatar.gender = Math.random() < 0.5 ? 'male' : 'female';
+  myAvatar.styleIndex = Math.floor(Math.random() * (myAvatar.gender === 'female' ? 2 : 4));
+  myAvatar.hairColor = hairs[Math.floor(Math.random() * hairs.length)];
+  myAvatar.accessory = ACCESSORIES[Math.floor(Math.random() * ACCESSORIES.length)].id;
+  net.saveAvatar(myAvatar);
+  renderCustomizerUI();
+});
+
 function init() {
   const versionBadge = document.getElementById('version-badge');
   if (versionBadge) versionBadge.textContent = APP_VERSION;
+  setTimeout(() => renderCustomizerUI(), 250);
+  setTimeout(() => renderCustomizerUI(), 800);
 
   const savedName = net.getSavedName();
   if (savedName) inputNickname.value = savedName;

@@ -20,6 +20,7 @@ import {
   sanitizeMoveTarget,
   simulateTurn,
   type ActionSubmitResponse,
+  type AvatarConfig,
   type BossPlan,
   type CoffeePuddle,
   type MovableProp,
@@ -143,7 +144,7 @@ export class LocalRoomEngine {
     };
   }
 
-  public createRoom(name: string, maxTurns: number): RoomJoinedResponse {
+  public createRoom(name: string, maxTurns: number, avatar?: AvatarConfig): RoomJoinedResponse {
     if (this.timer) clearTimeout(this.timer);
     this.maxTurns = clamp(Math.round(maxTurns || DEFAULT_MAX_TURNS), 4, 15);
     this.phase = 'lobby';
@@ -154,6 +155,7 @@ export class LocalRoomEngine {
         name: name.trim().slice(0, 16) || 'Tu',
         team: 'blue',
         avatarIndex: 0,
+        avatar,
         connected: true,
         isHost: true,
         isBot: false,

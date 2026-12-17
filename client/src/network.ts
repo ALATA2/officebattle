@@ -1,6 +1,7 @@
 import { io, type Socket } from 'socket.io-client';
 import type {
   ActionSubmitResponse,
+  AvatarConfig,
   CreateRoomPayload,
   JoinRoomPayload,
   PlayerTurnInput,
@@ -14,6 +15,7 @@ import { LocalRoomEngine } from './localRoom';
 const TOKEN_KEY = 'office_mayhem_player_token';
 const NAME_KEY = 'office_mayhem_nickname';
 const ROOM_KEY = 'office_mayhem_room_code';
+const AVATAR_KEY = 'office_mayhem_avatar';
 
 function resolveServerUrl(): string | null {
   const envUrl = (import.meta as unknown as { env?: Record<string, string> }).env?.VITE_SERVER_URL;
@@ -86,9 +88,22 @@ export class GameNetwork {
     this.socket?.on('connect', cb);
   }
 
-  public createRoom(name: string, maxTurns: number): Promise<RoomJoinedResponse> {
+  public getSavedAvatar(): AvatarConfig | undefined {
+    try {
+      const raw = localStorage.getItem(AVATAR_KEY);
+      return raw ? (JSON.parse(raw) as AvatarConfig) : undefined;
+    } catch {
+      return undefined;
+    }
+  }
+
+  public saveAvatar(avatar: AvatarConfig) {
+    localStorage.setItem(AVATAR_KEY, JSON.stringify(avatar));
+  }
+
+  public createRoom(name: string, maxTurns: number, avatar?: AvatarConfig): Promise<RoomJoinedResponse> {
     if (this.localEngine) {
-      const res = this.localEngine.createRoom(name, maxTurns);
+      const res = this.localEngine.createRoom(name, maxTurns, avatar);
       if (res.ok && res.playerId && res.code) {
         this.playerId = res.playerId;
         this.roomCode = res.code;
@@ -100,6 +115,7 @@ export class GameNetwork {
         name,
         maxTurns,
         playerToken: this.getSavedToken(),
+        avatar,
       };
       this.socket!.emit('room:create', payload, (res: RoomJoinedResponse) => {
         if (res.ok && res.playerId && res.code && res.playerToken) {
@@ -112,7 +128,7 @@ export class GameNetwork {
     });
   }
 
-  public joinRoom(code: string, name: string): Promise<RoomJoinedResponse> {
+  public joinRoom(code: string, name: string, avatar?: AvatarConfig): Promise<RoomJoinedResponse> {
     if (this.localEngine) {
       return Promise.resolve({
         ok: false,
@@ -124,6 +140,7 @@ export class GameNetwork {
         code,
         name,
         playerToken: this.getSavedToken(),
+        avatar,
       };
       this.socket!.emit('room:join', payload, (res: RoomJoinedResponse) => {
         if (res.ok && res.playerId && res.code && res.playerToken) {

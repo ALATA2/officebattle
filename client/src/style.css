@@ -1249,6 +1249,128 @@ select:focus {
   cursor: pointer;
 }
 
+/* OPTIONAL CHARACTER CUSTOMIZER */
+.customizer-trigger-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  background: rgba(15, 23, 42, 0.55);
+  border: 2px solid #3b82f6;
+  border-radius: 8px;
+  padding: 5px 8px;
+  margin-bottom: 10px;
+}
+
+#home-avatar-mini {
+  width: 38px;
+  height: 44px;
+  flex-shrink: 0;
+  background: rgba(191, 219, 254, 0.2);
+  border-radius: 6px;
+  border: 1px solid #60a5fa;
+}
+
+.customizer-btn {
+  flex: 1;
+  font-size: 8px;
+  line-height: 1.3;
+}
+
+.customizer-shell {
+  max-width: 360px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.customizer-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-family: var(--font-pixel);
+  font-size: 10px;
+  color: #facc15;
+}
+
+.customizer-preview-wrap {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  background: radial-gradient(circle, #3b82f6 0%, #1e3a8a 100%);
+  border: 3px solid #0f172a;
+  border-radius: 10px;
+  padding: 6px;
+}
+
+.cust-section {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.cust-label {
+  font-family: var(--font-pixel);
+  font-size: 8px;
+  color: #bae6fd;
+}
+
+.cust-gender-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr auto;
+  gap: 6px;
+}
+
+.cust-pill {
+  background: #0f172a;
+  color: #e2e8f0;
+  border: 2px solid #475569;
+  border-radius: 6px;
+  padding: 6px 8px;
+  font-family: var(--font-ui);
+  font-size: 18px;
+  cursor: pointer;
+}
+
+.cust-pill.active {
+  background: #2563eb;
+  border-color: #facc15;
+  color: #fff;
+}
+
+.cust-swatches {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+  justify-content: center;
+}
+
+.swatch-btn {
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  border: 3px solid #0f172a;
+  cursor: pointer;
+  box-shadow: inset 0 2px 0 rgba(255, 255, 255, 0.35);
+}
+
+.swatch-btn.active {
+  outline: 2px solid #facc15;
+  transform: scale(1.12);
+}
+
+.cust-acc-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 5px;
+}
+
+.cust-footer {
+  display: grid;
+  grid-template-columns: 1fr 1.3fr;
+  gap: 8px;
+  margin-top: 2px;
+}
+
 /* TOAST */
 .toast {
   position: fixed;
